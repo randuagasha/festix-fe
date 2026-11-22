@@ -10,6 +10,7 @@ import {
   Building2,
   Users,
   Receipt,
+  RotateCcw,
   Ticket,
   Tag,
   Shield,
@@ -25,11 +26,13 @@ import {
 } from "@/components/ui/workspace-sidebar";
 import { getMe, type CurrentUser } from "@/lib/auth-api";
 import { fetchAdminOrganizers } from "@/components/admin/organizers/organizers-api";
+import { fetchAdminRefunds } from "@/lib/refund-api";
 
 export function AdminSidebar() {
   const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [pendingOrganizersCount, setPendingOrganizersCount] = useState<number>(0);
+  const [pendingRefundsCount, setPendingRefundsCount] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +55,19 @@ export function AdminSidebar() {
         }
       } catch {
         // Silently ignore if offline or unauthorized
+      }
+
+      // Load pending refunds count for contextual badge
+      try {
+        const refundRes = await fetchAdminRefunds({
+          status: "PENDING_APPROVAL",
+          limit: 1,
+        });
+        if (active && refundRes?.meta?.total) {
+          setPendingRefundsCount(refundRes.meta.total);
+        }
+      } catch {
+        // Silently ignore
       }
     }
 
@@ -93,6 +109,13 @@ export function AdminSidebar() {
         },
         { label: "Users", href: "/admin/users", icon: Users },
         { label: "Orders", href: "/admin/orders", icon: Receipt },
+        {
+          label: "Refunds",
+          href: "/admin/refunds",
+          icon: RotateCcw,
+          badge: pendingRefundsCount > 0 ? pendingRefundsCount : undefined,
+          badgeVariant: "amber",
+        },
         { label: "Tickets", href: "/admin/tickets", icon: Ticket },
         { label: "Categories", href: "/admin/categories", icon: Tag },
         { label: "Staff", href: "/admin/staff", icon: Shield },

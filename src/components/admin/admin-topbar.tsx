@@ -25,6 +25,7 @@ const pageTitles: Record<string, string> = {
   "/admin/organizers": "Organizer Applications",
   "/admin/users": "User Management",
   "/admin/orders": "Orders & Transactions",
+  "/admin/refunds": "Refund Management",
   "/admin/tickets": "Ticket Management",
   "/admin/categories": "Category Management",
   "/admin/staff": "Staff & Access",

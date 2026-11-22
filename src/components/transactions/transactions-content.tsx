@@ -13,23 +13,27 @@ import {
   XCircle,
   ArrowRight,
   Sparkles,
-  Ticket,
+  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HomeNavbar } from "@/components/home/home-navbar";
 import { HomeFooter } from "@/components/home/home-footer";
 import { fetchCustomerTransactions } from "./transactions-api";
+import { fetchCustomerRefunds } from "@/lib/refund-api";
 import { TransactionCard } from "./transaction-card";
 import { TransactionDetailModal } from "./transaction-detail-modal";
+import { RefundRequestModal } from "./refund-request-modal";
 import type {
   CustomerTransaction,
   TransactionFilterTab,
 } from "./transactions-types";
+import type { CustomerRefund } from "@/lib/refund-types";
 
 export function TransactionsContent() {
   const router = useRouter();
   const [transactions, setTransactions] = useState<CustomerTransaction[]>([]);
+  const [refunds, setRefunds] = useState<CustomerRefund[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,14 +45,22 @@ export function TransactionsContent() {
     useState<CustomerTransaction | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
 
+  const [refundModalTransaction, setRefundModalTransaction] =
+    useState<CustomerTransaction | null>(null);
+  const [refundModalOpen, setRefundModalOpen] = useState(false);
+
   async function loadData(isRefresh = false) {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     setError(null);
 
     try {
-      const data = await fetchCustomerTransactions();
-      setTransactions(data);
+      const [txData, refundsRes] = await Promise.all([
+        fetchCustomerTransactions(),
+        fetchCustomerRefunds({ limit: 100 }).catch(() => ({ data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 0 } })),
+      ]);
+      setTransactions(txData);
+      setRefunds(refundsRes.data || []);
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "UNAUTHENTICATED") {
         router.push("/auth/login");
@@ -65,34 +77,39 @@ export function TransactionsContent() {
     loadData();
   }, []);
 
-  const now = Date.now();
+  // Map refunds by order ID for fast lookup
+  const refundsByOrderId = useMemo(() => {
+    const map = new Map<string, CustomerRefund>();
+    for (const r of refunds) {
+      map.set(r.orderId, r);
+    }
+    return map;
+  }, [refunds]);
 
-  const pendingList = useMemo(
-    () =>
-      transactions.filter(
-        (t) =>
-          t.paymentStatus === "PENDING" &&
-          new Date(t.expiresAt).getTime() > now
-      ),
-    [transactions, now]
-  );
+  const pendingList = useMemo(() => {
+    const currentTime = Date.now();
+    return transactions.filter(
+      (t) =>
+        t.paymentStatus === "PENDING" &&
+        new Date(t.expiresAt).getTime() > currentTime
+    );
+  }, [transactions]);
 
   const paidList = useMemo(
     () => transactions.filter((t) => t.paymentStatus === "PAID"),
     [transactions]
   );
 
-  const expiredList = useMemo(
-    () =>
-      transactions.filter(
-        (t) =>
-          t.paymentStatus === "EXPIRED" ||
-          t.paymentStatus === "FAILED" ||
-          (t.paymentStatus === "PENDING" &&
-            new Date(t.expiresAt).getTime() <= now)
-      ),
-    [transactions, now]
-  );
+  const expiredList = useMemo(() => {
+    const currentTime = Date.now();
+    return transactions.filter(
+      (t) =>
+        t.paymentStatus === "EXPIRED" ||
+        t.paymentStatus === "FAILED" ||
+        (t.paymentStatus === "PENDING" &&
+          new Date(t.expiresAt).getTime() <= currentTime)
+    );
+  }, [transactions]);
 
   const filteredTransactions = useMemo(() => {
     let list = transactions;
@@ -116,6 +133,11 @@ export function TransactionsContent() {
     setDetailModalOpen(true);
   }
 
+  function handleOpenRefund(tx: CustomerTransaction) {
+    setRefundModalTransaction(tx);
+    setRefundModalOpen(true);
+  }
+
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <HomeNavbar />
@@ -135,22 +157,35 @@ export function TransactionsContent() {
                 Daftar Transaksi
               </h1>
               <p className="font-sans text-xs sm:text-sm text-muted-foreground mt-1">
-                Pantau seluruh status pembelian dan pembayaran tiket event Anda di satu tempat.
+                Pantau seluruh status pembelian tiket, pembayaran, serta pengajuan refund Anda di satu tempat.
               </p>
             </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => loadData(true)}
-              disabled={loading || refreshing}
-              className="gap-2 rounded-xl border-border font-medium text-xs h-9 w-fit self-start sm:self-center"
-            >
-              <RefreshCw
-                className={`size-3.5 ${refreshing ? "animate-spin" : ""}`}
-              />
-              Perbarui Data
-            </Button>
+            <div className="flex items-center gap-2.5 self-start sm:self-center">
+              <Link href="/profile/refunds">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 rounded-xl border-border font-medium text-xs h-9"
+                >
+                  <RotateCcw className="size-3.5 text-primary" />
+                  Pusat Refund
+                </Button>
+              </Link>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => loadData(true)}
+                disabled={loading || refreshing}
+                className="gap-2 rounded-xl border-border font-medium text-xs h-9"
+              >
+                <RefreshCw
+                  className={`size-3.5 ${refreshing ? "animate-spin" : ""}`}
+                />
+                Perbarui Data
+              </Button>
+            </div>
           </div>
 
           {/* Quick Metrics */}
@@ -322,7 +357,9 @@ export function TransactionsContent() {
                 <TransactionCard
                   key={tx.id}
                   transaction={tx}
+                  refund={refundsByOrderId.get(tx.id) || null}
                   onViewDetails={handleOpenDetails}
+                  onRequestRefund={handleOpenRefund}
                   hasTickets={tx.paymentStatus === "PAID"}
                 />
               ))}
@@ -333,12 +370,20 @@ export function TransactionsContent() {
 
       <HomeFooter />
 
-      {/* Detail Modal */}
+      {/* Transaction Detail Modal */}
       <TransactionDetailModal
         transaction={selectedTransaction}
         open={detailModalOpen}
         onOpenChange={setDetailModalOpen}
         hasTickets={selectedTransaction?.paymentStatus === "PAID"}
+      />
+
+      {/* Refund Request Modal */}
+      <RefundRequestModal
+        transaction={refundModalTransaction}
+        open={refundModalOpen}
+        onOpenChange={setRefundModalOpen}
+        onSuccess={() => loadData(true)}
       />
     </div>
   );

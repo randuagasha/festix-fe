@@ -18,6 +18,13 @@ const variantMap: Record<string, "default" | "secondary" | "destructive" | "outl
   EXPIRED: "outline",
   FAILED: "destructive",
 
+  // Refund statuses & types
+  PENDING_APPROVAL: "secondary",
+  PROCESSING: "secondary",
+  SUCCEEDED: "default",
+  CUSTOMER_REQUEST: "outline",
+  EVENT_CANCELLATION: "secondary",
+
   // Roles
   ADMIN: "default",
   STAFF: "secondary",

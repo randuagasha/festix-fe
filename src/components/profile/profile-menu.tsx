@@ -11,6 +11,7 @@ import {
   CreditCard,
   HelpCircle,
   Lock,
+  RotateCcw,
   Settings,
   Ticket,
   UserRound,
@@ -36,6 +37,12 @@ const baseMenuItems: MenuItem[] = [
     description: "Lihat tiket dan riwayat event kamu",
     icon: Ticket,
     href: "/customers/my-tickets",
+  },
+  {
+    title: "Refunds",
+    description: "Pusat saldo, riwayat pengajuan, dan penarikan refund",
+    icon: RotateCcw,
+    href: "/profile/refunds",
   },
   {
     title: "Payment Methods",
