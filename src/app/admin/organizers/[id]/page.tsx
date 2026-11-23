@@ -106,7 +106,7 @@ export default function OrganizerDetailPage({
     try {
       const res = await approveOrganizer(organizerId);
       toast.success(res.message);
-      setOrganizer(res.organizer);
+      setOrganizer((prev) => (prev ? { ...prev, ...res.organizer } : res.organizer));
       setApproveDialogOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Approval failed");
@@ -125,7 +125,7 @@ export default function OrganizerDetailPage({
     try {
       const res = await rejectOrganizer(organizerId, rejectionReason.trim());
       toast.success(res.message);
-      setOrganizer(res.organizer);
+      setOrganizer((prev) => (prev ? { ...prev, ...res.organizer } : res.organizer));
       setRejectDialogOpen(false);
       setRejectionReason("");
     } catch (err) {
@@ -143,7 +143,7 @@ export default function OrganizerDetailPage({
         if (!prev) return null;
         return {
           ...prev,
-          documents: prev.documents.map((d) =>
+          documents: (prev.documents || []).map((d) =>
             d.id === docId ? res.document : d
           ),
         };
@@ -166,7 +166,7 @@ export default function OrganizerDetailPage({
         if (!prev) return null;
         return {
           ...prev,
-          documents: prev.documents.map((d) =>
+          documents: (prev.documents || []).map((d) =>
             d.id === selectedDoc.id ? res.document : d
           ),
         };
@@ -206,7 +206,8 @@ export default function OrganizerDetailPage({
   }
 
   const isPending = organizer.status === "PENDING";
-  const allDocsApproved = organizer.documents.every((d) => d.status === "APPROVED");
+  const allDocsApproved =
+    organizer.documents?.every((d) => d.status === "APPROVED") ?? false;
 
   return (
     <div className="space-y-6">
@@ -368,12 +369,12 @@ export default function OrganizerDetailPage({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
             <FileText className="size-4 text-primary" />
-            <span>Submitted Documents ({organizer.documents.length})</span>
+            <span>Submitted Documents ({organizer.documents?.length ?? 0})</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {organizer.documents.map((doc) => (
+            {organizer.documents?.map((doc) => (
               <div
                 key={doc.id}
                 className="flex flex-col justify-between rounded-xl border border-border p-4 space-y-3"
