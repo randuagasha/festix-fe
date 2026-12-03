@@ -1,27 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Search, ArrowRight, ShieldCheck, QrCode, Ticket } from "lucide-react";
+import { ArrowRight, ShieldCheck, QrCode, Ticket } from "lucide-react";
+import { EventSearchBar } from "@/components/home/event-search-bar";
+import type { Event } from "@/lib/event-types";
 
-export function HeroSection() {
-  const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState("");
+type HeroSectionProps = {
+  events?: Event[];
+};
 
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/customers/events?search=${encodeURIComponent(searchQuery.trim())}`);
-    } else {
-      router.push("/customers/events");
-    }
-  }
-
+export function HeroSection({ events = [] }: HeroSectionProps) {
   return (
-    <section className="relative overflow-hidden pt-28 pb-20 md:pt-36 md:pb-28">
+    <section className="relative overflow-x-clip pt-28 pb-20 md:pt-36 md:pb-28">
       {/* Subtle background surface transition */}
       <div
         className="pointer-events-none absolute inset-0 -z-10"
@@ -47,29 +39,10 @@ export function HeroSection() {
             </p>
 
             {/* Embedded Search Bar */}
-            <form
-              onSubmit={handleSearch}
-              className="mt-8 flex max-w-lg items-center rounded-xl border border-border bg-white p-1.5 shadow-xs transition-all focus-within:border-primary/40 focus-within:shadow-sm"
-            >
-              <div className="flex flex-1 items-center gap-2.5 px-3">
-                <Search className="size-4 shrink-0 text-muted-foreground" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari event, artis, atau kota..."
-                  className="h-10 w-full bg-transparent font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                size="sm"
-                className="shrink-0 bg-primary font-sans text-xs font-semibold text-white hover:bg-primary/90 px-5 h-10 rounded-lg"
-              >
-                Cari Event
-              </Button>
-            </form>
+            <EventSearchBar
+              events={events}
+              className="mt-8 max-w-lg"
+            />
 
             {/* Action Buttons */}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">

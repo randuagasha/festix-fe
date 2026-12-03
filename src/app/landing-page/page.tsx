@@ -7,6 +7,7 @@ import { UpcomingEvents } from "@/components/landing-page/upcoming-events";
 import { HowItWorks } from "@/components/landing-page/how-it-works";
 import { CtaSection } from "@/components/landing-page/cta-section";
 import { HomeFooter } from "@/components/home/home-footer";
+import { mapBackendEvent } from "@/lib/event-types";
 import { API_URL } from "../../../api";
 
 interface TicketType {
@@ -71,13 +72,25 @@ export default async function LandingPage() {
   const events: Event[] = await eventsResponse.json();
   const mostPopularEvents: Event[] = await popularResponse.json();
   const categories: EventCategory[] = await categoriesResponse.json();
+  const now = new Date();
+  const searchableEvents = events
+    .map(mapBackendEvent)
+    .filter(
+      (event) =>
+        event.status === "PUBLISHED" && new Date(event.endDatetime) > now,
+    )
+    .sort(
+      (first, second) =>
+        new Date(first.startDatetime).getTime() -
+        new Date(second.startDatetime).getTime(),
+    );
 
   return (
     <div className="min-h-svh bg-background flex flex-col justify-between">
       <Navbar isLoggedIn={false} />
 
       <main className="flex-1">
-        <HeroSection />
+        <HeroSection events={searchableEvents} />
 
         <FeaturedEvents events={mostPopularEvents} />
 
