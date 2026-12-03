@@ -11,13 +11,11 @@ import {
   Clock,
   MapPin,
   Ticket,
-  Users,
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
   Plus,
   Trash2,
-  Search,
   UserCheck,
   AlertCircle,
   Sparkles,
@@ -32,6 +30,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { organizerFetch, OrganizerApiError } from "@/lib/organizer-api";
+import {
+  EventStaffPicker,
+  type InvitableSearchUser,
+} from "@/components/organizer-workspace/event-staff-picker";
 
 interface Category {
   id: string;
@@ -46,13 +48,7 @@ interface TicketTierInput {
   quota: string;
 }
 
-interface SearchUser {
-  id: string;
-  email: string;
-  fullName: string;
-  avatar?: string | null;
-  role: string;
-}
+type SearchUser = InvitableSearchUser;
 
 function formatDate(dateString: string): string {
   try {
@@ -98,9 +94,6 @@ export default function CreateEventWizardPage() {
   ]);
 
   // Form State - Step 4: Event Staff
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<SearchUser[]>([]);
 
   // Submission loading
@@ -179,34 +172,13 @@ export default function CreateEventWizardPage() {
     setTicketTiers((prev) => prev.filter((tier) => tier.tempId !== tempId));
   }
 
-  // Search Staff Users
-  async function handleSearchUsers(query: string) {
-    setSearchQuery(query);
-    if (!query || query.trim().length < 2) {
-      setSearchResults([]);
+  function addStaff(user: SearchUser) {
+    if (user.role === "ADMIN" || user.isOrganizer || user.invitable === false) {
       return;
     }
-
-    setIsSearching(true);
-    try {
-      const res: any = await organizerFetch(
-        `/events/search-invitable-users?search=${encodeURIComponent(query.trim())}&limit=8`
-      );
-      const list = res.data || [];
-      // Filter out users already in selectedStaff
-      const existingIds = new Set(selectedStaff.map((u) => u.id));
-      setSearchResults(list.filter((u: SearchUser) => !existingIds.has(u.id)));
-    } catch {
-      // ignore
-    } finally {
-      setIsSearching(false);
-    }
-  }
-
-  function addStaff(user: SearchUser) {
-    setSelectedStaff((prev) => [...prev, user]);
-    setSearchResults((prev) => prev.filter((u) => u.id !== user.id));
-    setSearchQuery("");
+    setSelectedStaff((prev) =>
+      prev.some((existing) => existing.id === user.id) ? prev : [...prev, user],
+    );
   }
 
   function removeStaff(userId: string) {
@@ -737,88 +709,11 @@ export default function CreateEventWizardPage() {
                 </div>
               </div>
 
-              {/* Search User Input */}
-              <div className="space-y-2">
-                <Label className="font-sans text-xs font-semibold">Search Eligible Users by Email or Name</Label>
-                <div className="relative">
-                  <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => handleSearchUsers(e.target.value)}
-                    placeholder="Type name or email to search verified users..."
-                    className="h-11 rounded-xl pl-10 pr-4 font-sans text-xs"
-                  />
-                  {isSearching && (
-                    <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-                  )}
-                </div>
-
-                {/* Dropdown Results */}
-                {searchResults.length > 0 && (
-                  <div className="divide-y divide-border/60 rounded-xl border border-border bg-card shadow-md">
-                    {searchResults.map((user) => (
-                      <div
-                        key={user.id}
-                        className="flex items-center justify-between p-3 hover:bg-muted/50 transition-colors"
-                      >
-                        <div>
-                          <p className="font-sans text-xs font-bold text-foreground">{user.fullName}</p>
-                          <p className="font-sans text-[11px] text-muted-foreground">{user.email}</p>
-                        </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => addStaff(user)}
-                          className="h-8 rounded-lg px-3 font-sans text-xs gap-1"
-                        >
-                          <Plus className="size-3" /> Select
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Selected Staff Chips */}
-              <div className="space-y-2">
-                <Label className="font-sans text-xs font-semibold">
-                  Selected Event Crew ({selectedStaff.length})
-                </Label>
-                {selectedStaff.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-border p-6 text-center">
-                    <Users className="mx-auto size-7 text-muted-foreground/60" />
-                    <p className="mt-1 font-sans text-xs text-muted-foreground">
-                      No staff members selected yet. You can also invite staff later from the event workspace.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {selectedStaff.map((user) => (
-                      <div
-                        key={user.id}
-                        className="flex items-center justify-between rounded-xl border border-border bg-card p-3 shadow-xs"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-sans text-xs font-bold text-primary">
-                            {user.fullName.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0 truncate">
-                            <p className="font-sans text-xs font-bold text-foreground truncate">{user.fullName}</p>
-                            <p className="font-sans text-[11px] text-muted-foreground truncate">{user.email}</p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeStaff(user.id)}
-                          className="rounded-lg p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <X className="size-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <EventStaffPicker
+                selectedUsers={selectedStaff}
+                onAddUser={addStaff}
+                onRemoveUser={removeStaff}
+              />
             </div>
           )}
 

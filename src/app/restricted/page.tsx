@@ -44,6 +44,32 @@ const REASON_CONTENT: Record<
   },
 };
 
+async function getLiveSession(token: string, fallbackRole?: string) {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  try {
+    const response = await fetch(`${apiUrl}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      return { isLoggedIn: false, role: undefined };
+    }
+
+    if (!response.ok) {
+      return { isLoggedIn: true, role: fallbackRole };
+    }
+
+    const json = await response.json().catch(() => null);
+    return {
+      isLoggedIn: true,
+      role: json?.data?.role ?? fallbackRole,
+    };
+  } catch {
+    return { isLoggedIn: true, role: fallbackRole };
+  }
+}
+
 export default async function RestrictedPage({
   searchParams,
 }: RestrictedPageProps) {
@@ -51,7 +77,15 @@ export default async function RestrictedPage({
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
   const payload = token ? parseJwtPayload(token) : null;
-  const isLoggedIn = Boolean(token && payload && !isJwtExpired(payload));
+  const hasToken = Boolean(token && payload && !isJwtExpired(payload));
+
+  const session =
+    hasToken && token
+      ? await getLiveSession(token, payload?.role)
+      : { isLoggedIn: false, role: undefined };
+
+  const isLoggedIn = session.isLoggedIn;
+  const liveRole = session.role;
 
   const fallbackContent = isLoggedIn
     ? {
@@ -62,12 +96,11 @@ export default async function RestrictedPage({
       }
     : REASON_CONTENT.unauthenticated;
 
-  const content =
-    !isLoggedIn
-      ? REASON_CONTENT.unauthenticated
-      : (reason && REASON_CONTENT[reason]) || fallbackContent;
+  const content = !isLoggedIn
+    ? REASON_CONTENT.unauthenticated
+    : (reason && REASON_CONTENT[reason]) || fallbackContent;
 
-  const isStaff = isLoggedIn && payload?.role === "STAFF";
+  const isStaff = isLoggedIn && liveRole === "STAFF";
   const backHref = !isLoggedIn
     ? "/landing-page"
     : isStaff

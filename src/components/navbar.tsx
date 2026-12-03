@@ -34,6 +34,9 @@ export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
     verifyAuth();
   }, []);
 
+  const isStaff = isAuthenticated && user?.role === "STAFF";
+  const appHref = isStaff ? "/staff/dashboard" : "/customers/home";
+
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 border-b ${
@@ -58,18 +61,22 @@ export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
             >
               Beranda
             </Link>
-            <Link
-              href="/customers/events"
-              className="font-sans text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Jelajahi Event
-            </Link>
-            <Link
-              href="/organizer"
-              className="font-sans text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Untuk Organizer
-            </Link>
+            {!isStaff && (
+              <>
+                <Link
+                  href="/customers/events"
+                  className="font-sans text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Jelajahi Event
+                </Link>
+                <Link
+                  href="/organizer"
+                  className="font-sans text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Untuk Organizer
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
@@ -88,12 +95,12 @@ export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
                   </Button>
                 </Link>
               )}
-              <Link href="/customers/home">
+              <Link href={appHref}>
                 <Button
                   size="sm"
                   className="bg-primary text-primary-foreground hover:bg-primary/90 font-sans text-xs font-semibold px-4 gap-1.5"
                 >
-                  Masuk ke App
+                  {isStaff ? "Staff Workspace" : "Masuk ke App"}
                   <ArrowRight className="size-3.5" />
                 </Button>
               </Link>
@@ -141,26 +148,30 @@ export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
             >
               Beranda
             </Link>
-            <Link
-              href="/customers/events"
-              onClick={() => setMobileOpen(false)}
-              className="text-muted-foreground hover:text-foreground py-1.5"
-            >
-              Jelajahi Event
-            </Link>
-            <Link
-              href="/organizer"
-              onClick={() => setMobileOpen(false)}
-              className="text-muted-foreground hover:text-foreground py-1.5"
-            >
-              Untuk Organizer
-            </Link>
+            {!isStaff && (
+              <>
+                <Link
+                  href="/customers/events"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-muted-foreground hover:text-foreground py-1.5"
+                >
+                  Jelajahi Event
+                </Link>
+                <Link
+                  href="/organizer"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-muted-foreground hover:text-foreground py-1.5"
+                >
+                  Untuk Organizer
+                </Link>
+              </>
+            )}
 
             <div className="pt-3 border-t border-border flex flex-col gap-2">
               {isAuthenticated ? (
-                <Link href="/customers/home" onClick={() => setMobileOpen(false)}>
+                <Link href={appHref} onClick={() => setMobileOpen(false)}>
                   <Button size="sm" className="w-full bg-primary text-primary-foreground font-sans">
-                    Masuk ke App
+                    {isStaff ? "Staff Workspace" : "Masuk ke App"}
                   </Button>
                 </Link>
               ) : (

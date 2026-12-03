@@ -35,6 +35,7 @@ import {
   type TicketLookupResult,
   type TicketRedemptionResult,
 } from "@/lib/staff-api";
+import { useStaffWorkspace } from "@/app/staff/layout";
 
 type QrScannerModalProps = {
   open: boolean;
@@ -51,6 +52,8 @@ export function QrScannerModal({
   preferredEventId,
   onRedemptionSuccess,
 }: QrScannerModalProps) {
+  const { user } = useStaffWorkspace();
+  const isAdminUser = user?.role === "ADMIN";
   const [step, setStep] = useState<Step>("scan");
   const [activeTab, setActiveTab] = useState<"camera" | "manual">("camera");
 
@@ -241,6 +244,7 @@ export function QrScannerModal({
   })();
 
   const canRedeem =
+    !isAdminUser &&
     ticketData &&
     !ticketData.isRedeemed &&
     !ticketData.isCancelled &&
@@ -477,13 +481,16 @@ export function QrScannerModal({
               {/* Warning note if non-redeemable */}
               {!canRedeem && (
                 <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
-                  <p className="font-semibold">Cannot Redeem This Ticket</p>
+                  <p className="font-semibold">
+                    {isAdminUser ? "Admin Lookup Only" : "Cannot Redeem This Ticket"}
+                  </p>
                   <p className="mt-0.5">
-                    {ticketData.isRedeemed && `Already redeemed on ${formatSchedule(ticketData.redeemedAt || "")}.`}
-                    {ticketData.isCancelled && "This ticket was cancelled."}
-                    {ticketData.order.paymentStatus !== "PAID" && "Order has not been paid."}
-                    {!isWithinSchedule && "Current time is outside the event's redemption schedule."}
-                    {!isAssignedEventMatch && "This ticket is for a different event than the one currently selected."}
+                    {isAdminUser && "Admin accounts can inspect ticket status via lookup, but ticket redemption is restricted to assigned STAFF accounts."}
+                    {!isAdminUser && ticketData.isRedeemed && `Already redeemed on ${formatSchedule(ticketData.redeemedAt || "")}.`}
+                    {!isAdminUser && ticketData.isCancelled && "This ticket was cancelled."}
+                    {!isAdminUser && ticketData.order.paymentStatus !== "PAID" && "Order has not been paid."}
+                    {!isAdminUser && !isWithinSchedule && "Current time is outside the event's redemption schedule."}
+                    {!isAdminUser && !isAssignedEventMatch && "This ticket is for a different event than the one currently selected."}
                   </p>
                 </div>
               )}

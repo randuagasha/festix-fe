@@ -41,9 +41,14 @@ import {
 import { toast } from "sonner";
 import {
   organizerFetch,
+  OrganizerApiError,
   type OrganizerEvent,
   type OrganizerCheckinData,
 } from "@/lib/organizer-api";
+import {
+  EventStaffPicker,
+  type InvitableSearchUser,
+} from "@/components/organizer-workspace/event-staff-picker";
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -108,6 +113,12 @@ export default function EventWorkspacePage({
 
   // Submit for Review loading
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  // Team management state
+  const [selectedNewStaff, setSelectedNewStaff] = useState<InvitableSearchUser[]>([]);
+  const [isAddingStaff, setIsAddingStaff] = useState(false);
+  const [removingAssignmentId, setRemovingAssignmentId] = useState<string | null>(null);
+  const [removingInvitationId, setRemovingInvitationId] = useState<string | null>(null);
 
   async function loadEvent() {
     setLoading(true);
@@ -206,16 +217,72 @@ export default function EventWorkspacePage({
     }
   }
 
+  async function handleAddStaff() {
+    if (selectedNewStaff.length === 0 || isAddingStaff) return;
+
+    setIsAddingStaff(true);
+    try {
+      const res: { message?: string } = await organizerFetch(
+        `/events/organizer/${eventId}/staff`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            userIds: selectedNewStaff.map((u) => u.id),
+          }),
+        },
+      );
+      toast.success(res.message || "Staff updated successfully");
+      setSelectedNewStaff([]);
+      await loadEvent();
+    } catch (err: unknown) {
+      const message =
+        err instanceof OrganizerApiError
+          ? err.message
+          : "Failed to add staff members";
+      toast.error(message);
+    } finally {
+      setIsAddingStaff(false);
+    }
+  }
+
+  async function handleRemovePendingInvitation(invitationId: string) {
+    if (!confirm("Remove this pending staff invitation?")) return;
+    setRemovingInvitationId(invitationId);
+    try {
+      await organizerFetch(
+        `/events/organizer/${eventId}/staff/invitations/${invitationId}`,
+        { method: "DELETE" },
+      );
+      toast.success("Pending staff invitation removed");
+      await loadEvent();
+    } catch (err: unknown) {
+      const message =
+        err instanceof OrganizerApiError
+          ? err.message
+          : "Failed to remove pending invitation";
+      toast.error(message);
+    } finally {
+      setRemovingInvitationId(null);
+    }
+  }
+
   async function handleRemoveStaff(assignmentId: string) {
     if (!confirm("Remove this staff member from this event?")) return;
+    setRemovingAssignmentId(assignmentId);
     try {
       await organizerFetch(`/events/organizer/${eventId}/staff/${assignmentId}`, {
         method: "DELETE",
       });
       toast.success("Staff member removed from event");
-      loadEvent();
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to remove staff assignment");
+      await loadEvent();
+    } catch (err: unknown) {
+      const message =
+        err instanceof OrganizerApiError
+          ? err.message
+          : "Failed to remove staff assignment";
+      toast.error(message);
+    } finally {
+      setRemovingAssignmentId(null);
     }
   }
 
@@ -296,7 +363,15 @@ export default function EventWorkspacePage({
   const soldQuota = Math.max(0, totalQuota - availableQuota);
   const percentSold = totalQuota > 0 ? Math.round((soldQuota / totalQuota) * 100) : 0;
   const activeStaff = event.staffs || [];
-  const pendingStaff = event.staffInvitations || [];
+  const pendingStaff = (event.staffInvitations || []).filter(
+    (inv) => !inv.activated,
+  );
+  const existingTeamUserIds = [
+    ...activeStaff.map((s) => s.userId),
+    ...pendingStaff.map((i) => i.userId),
+  ];
+  const canManageTeam =
+    event.status !== "CANCELLED" && event.status !== "COMPLETED";
 
   return (
     <div className="space-y-6 pb-16">
@@ -654,6 +729,81 @@ export default function EventWorkspacePage({
             </p>
           </div>
 
+          {/* Add Staff Section (Matches Step 4 of Event Creation) */}
+          {canManageTeam ? (
+            <Card className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-5">
+              <div>
+                <h3 className="font-heading text-sm font-bold text-foreground">
+                  {event.status === "PUBLISHED" ? "Add Event Check-in Staff" : "Invite Event Staff"}
+                </h3>
+                <p className="font-sans text-xs text-muted-foreground mt-0.5">
+                  {event.status === "PUBLISHED"
+                    ? "Selected verified users will be assigned immediately as check-in staff for this published event."
+                    : "Selected verified users will be added as pending invitations and activated once this event is approved."}
+                </p>
+              </div>
+
+              <EventStaffPicker
+                eventId={eventId}
+                selectedUsers={selectedNewStaff}
+                onAddUser={(user) => {
+                  if (
+                    user.role === "ADMIN" ||
+                    user.isOrganizer ||
+                    user.invitable === false
+                  ) {
+                    return;
+                  }
+                  setSelectedNewStaff((prev) =>
+                    prev.some((existing) => existing.id === user.id)
+                      ? prev
+                      : [...prev, user],
+                  );
+                }}
+                onRemoveUser={(userId) =>
+                  setSelectedNewStaff((prev) =>
+                    prev.filter((u) => u.id !== userId),
+                  )
+                }
+                existingUserIds={existingTeamUserIds}
+                selectedLabel={`Selected Users to Add (${selectedNewStaff.length})`}
+                emptyText="Search above and select verified users to add to this event's staff roster."
+              />
+
+              <div className="flex justify-end border-t border-border/60 pt-4">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={selectedNewStaff.length === 0 || isAddingStaff}
+                  onClick={handleAddStaff}
+                  className="h-9 gap-1.5 rounded-xl px-4 font-sans text-xs font-semibold"
+                >
+                  {isAddingStaff ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="size-3.5" />
+                      {event.status === "PUBLISHED"
+                        ? "Assign Selected Staff"
+                        : "Invite Selected Staff"}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <div className="rounded-2xl border border-border bg-muted/30 p-4 font-sans text-xs text-muted-foreground">
+              Staff assignments can no longer be modified because this event is{" "}
+              <span className="font-semibold text-foreground">
+                {event.status.toLowerCase()}
+              </span>
+              .
+            </div>
+          )}
+
           {/* Active Assigned Staff */}
           <div className="space-y-3">
             <h3 className="font-heading text-sm font-bold text-foreground flex items-center gap-2">
@@ -671,22 +821,27 @@ export default function EventWorkspacePage({
                     key={staff.id}
                     className="flex items-center justify-between rounded-xl border border-border bg-card p-3 shadow-xs"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 font-sans text-xs font-bold text-primary">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-sans text-xs font-bold text-primary">
                         {staff.user.fullName.charAt(0).toUpperCase()}
                       </div>
-                      <div>
-                        <p className="font-sans text-xs font-bold text-foreground">{staff.user.fullName}</p>
-                        <p className="font-sans text-[11px] text-muted-foreground">{staff.user.email}</p>
+                      <div className="min-w-0">
+                        <p className="font-sans text-xs font-bold text-foreground truncate">{staff.user.fullName}</p>
+                        <p className="font-sans text-[11px] text-muted-foreground truncate">{staff.user.email}</p>
                       </div>
                     </div>
                     <Button
                       variant="ghost"
                       size="sm"
+                      disabled={removingAssignmentId === staff.id}
                       onClick={() => handleRemoveStaff(staff.id)}
-                      className="h-8 rounded-lg text-xs text-muted-foreground hover:text-destructive"
+                      className="h-8 shrink-0 rounded-lg text-xs text-muted-foreground hover:text-destructive"
                     >
-                      Remove
+                      {removingAssignmentId === staff.id ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        "Remove"
+                      )}
                     </Button>
                   </div>
                 ))}
@@ -708,15 +863,32 @@ export default function EventWorkspacePage({
                 {pendingStaff.map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex items-center justify-between rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 shadow-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 shadow-xs"
                   >
-                    <div>
-                      <p className="font-sans text-xs font-bold text-foreground">{inv.user.fullName}</p>
-                      <p className="font-sans text-[11px] text-muted-foreground">{inv.user.email}</p>
+                    <div className="min-w-0">
+                      <p className="font-sans text-xs font-bold text-foreground truncate">{inv.user.fullName}</p>
+                      <p className="font-sans text-[11px] text-muted-foreground truncate">{inv.user.email}</p>
                     </div>
-                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-sans text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                      Pending Approval
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-sans text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                        Pending Approval
+                      </span>
+                      {canManageTeam && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={removingInvitationId === inv.id}
+                          onClick={() => handleRemovePendingInvitation(inv.id)}
+                          className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-destructive"
+                        >
+                          {removingInvitationId === inv.id ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            "Remove"
+                          )}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

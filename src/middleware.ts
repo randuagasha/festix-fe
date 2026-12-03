@@ -38,40 +38,33 @@ function redirectToRestricted(
   return response;
 }
 
-async function verifySessionRole(
+async function resolveVerifiedRole(
   apiUrl: string,
   token: string,
-): Promise<{ status: number; role?: string } | null> {
+  fallbackRole?: string,
+): Promise<{ unauthorized: boolean; role?: string }> {
   try {
     const response = await fetch(`${apiUrl}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
 
+    if (response.status === 401 || response.status === 403) {
+      return { unauthorized: true };
+    }
+
     if (!response.ok) {
-      return { status: response.status };
+      return { unauthorized: false, role: fallbackRole };
     }
 
     const json = await response.json().catch(() => null);
-    return { status: response.status, role: json?.data?.role };
+    return {
+      unauthorized: false,
+      role: json?.data?.role ?? fallbackRole,
+    };
   } catch {
-    return null;
+    return { unauthorized: false, role: fallbackRole };
   }
-}
-
-async function resolveVerifiedRole(
-  apiUrl: string,
-  token: string,
-  fallbackRole?: string,
-): Promise<{ unauthorized: boolean; role?: string }> {
-  const verified = await verifySessionRole(apiUrl, token);
-  if (verified?.status === 401) {
-    return { unauthorized: true };
-  }
-  return {
-    unauthorized: false,
-    role: verified?.role ?? fallbackRole,
-  };
 }
 
 async function verifyApprovedOrganizer(
@@ -84,7 +77,7 @@ async function verifyApprovedOrganizer(
       cache: "no-store",
     });
 
-    if (response.status === 401) {
+    if (response.status === 401 || response.status === 403) {
       return "unauthorized";
     }
 
@@ -113,12 +106,16 @@ export async function middleware(request: NextRequest) {
   const payload = token ? parseJwtPayload(token) : null;
   const hasValidToken = Boolean(token && payload && !isJwtExpired(payload));
 
+  if (!requiresAuth && !isStaffRestrictedPath) {
+    return NextResponse.next();
+  }
+
   if (!requiresAuth) {
     // Public routes like /customers/events remain open to guests,
     // but signed-in STAFF accounts cannot access customer pages.
-    if (isStaffRestrictedPath && hasValidToken && payload?.role === "STAFF") {
+    if (hasValidToken && token && payload) {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      const session = await resolveVerifiedRole(apiUrl, token!, payload.role);
+      const session = await resolveVerifiedRole(apiUrl, token, payload.role);
       if (session.unauthorized) {
         return redirectToRestricted(request, "unauthenticated", true);
       }
@@ -135,45 +132,32 @@ export async function middleware(request: NextRequest) {
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-  // Admin routes require ADMIN role
-  if (matchesPrefix(pathname, "/admin")) {
-    if (payload.role !== "ADMIN") {
-      return redirectToRestricted(request, "admin");
-    }
-
-    const session = await resolveVerifiedRole(apiUrl, token, payload.role);
-    if (session.unauthorized) {
-      return redirectToRestricted(request, "unauthenticated", true);
-    }
-    if (session.role !== "ADMIN") {
-      return redirectToRestricted(request, "admin");
-    }
+  // Resolve live role from backend DB once so mid-session promotions/demotions
+  // take effect immediately without forcing logout/login.
+  const session = await resolveVerifiedRole(apiUrl, token, payload.role);
+  if (session.unauthorized) {
+    return redirectToRestricted(request, "unauthenticated", true);
   }
 
-  // Staff routes require STAFF or ADMIN role
-  if (matchesPrefix(pathname, "/staff")) {
-    if (payload.role !== "STAFF" && payload.role !== "ADMIN") {
-      return redirectToRestricted(request, "staff");
-    }
+  const liveRole = session.role;
 
-    const session = await resolveVerifiedRole(apiUrl, token, payload.role);
-    if (session.unauthorized) {
-      return redirectToRestricted(request, "unauthenticated", true);
-    }
-    if (session.role !== "STAFF" && session.role !== "ADMIN") {
-      return redirectToRestricted(request, "staff");
-    }
+  // Admin routes require live ADMIN role
+  if (matchesPrefix(pathname, "/admin") && liveRole !== "ADMIN") {
+    return redirectToRestricted(request, "admin");
+  }
+
+  // Staff routes require live STAFF or ADMIN role
+  if (
+    matchesPrefix(pathname, "/staff") &&
+    liveRole !== "STAFF" &&
+    liveRole !== "ADMIN"
+  ) {
+    return redirectToRestricted(request, "staff");
   }
 
   // Staff accounts cannot access customer / profile / transaction / organizer pages
-  if (isStaffRestrictedPath && payload.role === "STAFF") {
-    const session = await resolveVerifiedRole(apiUrl, token, payload.role);
-    if (session.unauthorized) {
-      return redirectToRestricted(request, "unauthenticated", true);
-    }
-    if (session.role === "STAFF") {
-      return redirectToRestricted(request, "customer");
-    }
+  if (isStaffRestrictedPath && liveRole === "STAFF") {
+    return redirectToRestricted(request, "customer");
   }
 
   // Organizer management subroutes (/organizer/*) require an approved organizer profile.
