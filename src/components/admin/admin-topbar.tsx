@@ -21,6 +21,7 @@ import { getMe, type CurrentUser } from "@/lib/auth-api";
 
 const pageTitles: Record<string, string> = {
   "/admin/dashboard": "Dashboard",
+  "/admin/support": "Support Tickets",
   "/admin/events": "Event Management",
   "/admin/organizers": "Organizer Applications",
   "/admin/users": "User Management",

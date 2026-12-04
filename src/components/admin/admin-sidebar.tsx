@@ -6,6 +6,7 @@ import Cookies from "js-cookie";
 import { toast } from "sonner";
 import {
   LayoutDashboard,
+  LifeBuoy,
   Calendar,
   Building2,
   Users,
@@ -27,12 +28,17 @@ import {
 import { getMe, type CurrentUser } from "@/lib/auth-api";
 import { fetchAdminOrganizers } from "@/components/admin/organizers/organizers-api";
 import { fetchAdminRefunds } from "@/lib/refund-api";
+import {
+  ADMIN_SUPPORT_UPDATED_EVENT,
+  fetchAdminSupportStats,
+} from "@/lib/support-api";
 
 export function AdminSidebar() {
   const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [pendingOrganizersCount, setPendingOrganizersCount] = useState<number>(0);
   const [pendingRefundsCount, setPendingRefundsCount] = useState<number>(0);
+  const [unreadSupportCount, setUnreadSupportCount] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -69,12 +75,42 @@ export function AdminSidebar() {
       } catch {
         // Silently ignore
       }
+
+      // Load unread support tickets count for contextual badge
+      try {
+        const supportStats = await fetchAdminSupportStats();
+        if (active) {
+          setUnreadSupportCount(supportStats.unreadTickets || 0);
+        }
+      } catch {
+        // Silently ignore
+      }
     }
 
     loadData();
 
+    async function refreshSupportBadge() {
+      try {
+        const supportStats = await fetchAdminSupportStats();
+        if (active) {
+          setUnreadSupportCount(supportStats.unreadTickets || 0);
+        }
+      } catch {
+        // Silently ignore
+      }
+    }
+
+    window.addEventListener(ADMIN_SUPPORT_UPDATED_EVENT, refreshSupportBadge);
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refreshSupportBadge();
+      }
+    }, 20000);
+
     return () => {
       active = false;
+      window.removeEventListener(ADMIN_SUPPORT_UPDATED_EVENT, refreshSupportBadge);
+      clearInterval(intervalId);
     };
   }, []);
 
@@ -99,6 +135,13 @@ export function AdminSidebar() {
     {
       label: "Management",
       items: [
+        {
+          label: "Support Tickets",
+          href: "/admin/support",
+          icon: LifeBuoy,
+          badge: unreadSupportCount > 0 ? unreadSupportCount : undefined,
+          badgeVariant: "amber",
+        },
         { label: "Events", href: "/admin/events", icon: Calendar },
         {
           label: "Organizers",

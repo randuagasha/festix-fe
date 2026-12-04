@@ -69,10 +69,10 @@ const baseMenuItems: MenuItem[] = [
     href: "/profile/preferences",
   },
   {
-    title: "Help & Support",
-    description: "Butuh bantuan? Kami siap membantu",
+    title: "Support Tickets",
+    description: "Lihat laporan masalah dan percakapan dengan tim support",
     icon: HelpCircle,
-    href: "/contact",
+    href: "/profile/support",
   },
 ];
 

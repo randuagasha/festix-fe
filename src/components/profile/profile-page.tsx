@@ -6,6 +6,7 @@ import { ProfileHeader } from "@/components/profile/profile-header";
 import { OrganizerCta } from "@/components/profile/organizer-cta";
 import { ProfileStats } from "@/components/profile/profile-stats";
 import { ProfileMenu } from "@/components/profile/profile-menu";
+import { ProfileSupportSection } from "@/components/support/profile-support-section";
 import { ProfileDangerZone } from "@/components/profile/profile-danger-zone";
 import { PersonalInfoModal } from "@/components/profile/personal-info-modal";
 import { SecurityModal } from "@/components/profile/security-modal";
@@ -72,6 +73,8 @@ export function ProfilePage() {
               onOpenPersonalInfo={() => setPersonalInfoOpen(true)}
               onOpenSecurity={() => setSecurityOpen(true)}
             />
+
+            <ProfileSupportSection />
 
             <ProfileDangerZone />
 
