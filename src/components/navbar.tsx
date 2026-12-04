@@ -7,6 +7,12 @@ import Cookies from "js-cookie";
 import { LayoutDashboard, Menu, X, ArrowRight } from "lucide-react";
 import { getMe, type CurrentUser } from "@/lib/auth-api";
 
+const LANDING_SECTIONS = [
+  { label: "Beranda", href: "#beranda" },
+  { label: "Jelajahi Event", href: "#jelajahi-event" },
+  { label: "Cara Kerja", href: "#cara-kerja" },
+] as const;
+
 export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(isLoggedIn);
@@ -55,28 +61,19 @@ export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
           </Link>
 
           <div className="hidden md:flex items-center gap-7">
-            <Link
-              href="/landing-page"
-              className="font-sans text-sm font-medium text-foreground transition-colors hover:text-primary"
-            >
-              Beranda
-            </Link>
-            {!isStaff && (
-              <>
-                <Link
-                  href="/customers/events"
-                  className="font-sans text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Jelajahi Event
-                </Link>
-                <Link
-                  href="/organizer"
-                  className="font-sans text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Untuk Organizer
-                </Link>
-              </>
-            )}
+            {LANDING_SECTIONS.map((section, idx) => (
+              <a
+                key={section.href}
+                href={section.href}
+                className={`font-sans text-sm transition-colors ${
+                  idx === 0
+                    ? "font-medium text-foreground hover:text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {section.label}
+              </a>
+            ))}
           </div>
         </div>
 
@@ -141,31 +138,20 @@ export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
       {mobileOpen && (
         <div className="md:hidden border-b border-border bg-white px-6 py-5 shadow-md">
           <div className="flex flex-col gap-3 font-sans text-sm">
-            <Link
-              href="/landing-page"
-              onClick={() => setMobileOpen(false)}
-              className="font-medium text-foreground py-1.5"
-            >
-              Beranda
-            </Link>
-            {!isStaff && (
-              <>
-                <Link
-                  href="/customers/events"
-                  onClick={() => setMobileOpen(false)}
-                  className="text-muted-foreground hover:text-foreground py-1.5"
-                >
-                  Jelajahi Event
-                </Link>
-                <Link
-                  href="/organizer"
-                  onClick={() => setMobileOpen(false)}
-                  className="text-muted-foreground hover:text-foreground py-1.5"
-                >
-                  Untuk Organizer
-                </Link>
-              </>
-            )}
+            {LANDING_SECTIONS.map((section, idx) => (
+              <a
+                key={section.href}
+                href={section.href}
+                onClick={() => setMobileOpen(false)}
+                className={
+                  idx === 0
+                    ? "font-medium text-foreground py-1.5"
+                    : "text-muted-foreground hover:text-foreground py-1.5"
+                }
+              >
+                {section.label}
+              </a>
+            ))}
 
             <div className="pt-3 border-t border-border flex flex-col gap-2">
               {isAuthenticated ? (

@@ -13,7 +13,7 @@ type HeroSectionProps = {
 
 export function HeroSection({ events = [] }: HeroSectionProps) {
   return (
-    <section className="relative overflow-x-clip pt-28 pb-20 md:pt-36 md:pb-28">
+    <section id="beranda" className="relative overflow-x-clip pt-28 pb-20 md:pt-36 md:pb-28">
       {/* Subtle background surface transition */}
       <div
         className="pointer-events-none absolute inset-0 -z-10"

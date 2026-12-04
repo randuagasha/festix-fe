@@ -1,14 +1,24 @@
 import { Navbar } from "@/components/navbar";
 import { HeroSection } from "@/components/landing-page/hero-section";
 import { FeaturedEvents } from "@/components/landing-page/featured-events";
+import { SpotlightCarousel } from "@/components/landing-page/spotlight-carousel";
 import { ExploreEvents } from "@/components/landing-page/explore-events";
 import { WhyTixora } from "@/components/landing-page/why-tixora";
 import { UpcomingEvents } from "@/components/landing-page/upcoming-events";
 import { HowItWorks } from "@/components/landing-page/how-it-works";
 import { CtaSection } from "@/components/landing-page/cta-section";
 import { HomeFooter } from "@/components/home/home-footer";
-import { mapBackendEvent } from "@/lib/event-types";
+import { mapBackendEvent, type Event as MappedEvent } from "@/lib/event-types";
 import { API_URL } from "../../../api";
+
+function pickRandomEvents(items: MappedEvent[], maxCount = 6): MappedEvent[] {
+  const pool = [...items];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, maxCount);
+}
 
 interface TicketType {
   id: string;
@@ -84,6 +94,7 @@ export default async function LandingPage() {
         new Date(first.startDatetime).getTime() -
         new Date(second.startDatetime).getTime(),
     );
+  const spotlightEvents = pickRandomEvents(searchableEvents);
 
   return (
     <div className="min-h-svh bg-background flex flex-col justify-between">
@@ -93,6 +104,8 @@ export default async function LandingPage() {
         <HeroSection events={searchableEvents} />
 
         <FeaturedEvents events={mostPopularEvents} />
+
+        <SpotlightCarousel events={spotlightEvents} />
 
         <ExploreEvents
           events={events}

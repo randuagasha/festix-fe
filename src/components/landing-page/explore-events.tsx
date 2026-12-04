@@ -53,7 +53,7 @@ export function ExploreEvents({
       : events.filter((event) => event.category?.name === activeCategory);
 
   return (
-    <section className="bg-[#EBF5FF]/50 py-20 border-t border-border">
+    <section id="jelajahi-event" className="scroll-mt-16 bg-[#EBF5FF]/50 py-20 border-t border-border">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
