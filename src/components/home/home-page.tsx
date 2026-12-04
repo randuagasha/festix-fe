@@ -8,12 +8,14 @@ import { HomeHero } from "@/components/home/home-hero";
 import { EventCategories } from "@/components/home/event-categories";
 import { FeaturedEvents } from "@/components/home/featured-events";
 import { PopularEvents } from "@/components/home/popular-events";
+import { SpotlightCarousel } from "@/components/landing-page/spotlight-carousel";
 import { HomeFooter } from "@/components/home/home-footer";
 import { API_URL } from "../../../api";
 import {
   type BackendEvent,
   type Event,
   mapBackendEvent,
+  pickRandomEvents,
 } from "@/lib/event-types";
 
 export type { Event };
@@ -24,6 +26,7 @@ export function HomePage() {
   const [category, setCategory] = useState("All");
   const [events, setEvents] = useState<Event[]>([]);
   const [popularEvents, setPopularEvents] = useState<Event[]>([]);
+  const [spotlightEvents, setSpotlightEvents] = useState<Event[]>([]);
   const categories = ["All", "Hajatan", "Konser", "Pameran", "Seminar", "Workshop"];
   const [isLoading, setIsLoading] = useState(true);
 
@@ -37,7 +40,14 @@ export function HomePage() {
 
         if (eventsRes.ok) {
           const data: BackendEvent[] = await eventsRes.json();
-          setEvents(data.map(mapBackendEvent));
+          const mapped = data.map(mapBackendEvent);
+          const now = new Date();
+          const activeEvents = mapped.filter(
+            (event) =>
+              event.status === "PUBLISHED" && new Date(event.endDatetime) > now,
+          );
+          setEvents(mapped);
+          setSpotlightEvents(pickRandomEvents(activeEvents));
         }
 
         if (popularRes.ok) {
@@ -135,6 +145,8 @@ export function HomePage() {
         ) : (
           <>
             <FeaturedEvents events={upcomingEvents} />
+
+            <SpotlightCarousel events={spotlightEvents} />
 
             <PopularEvents events={popularEventsWithoutUpcoming} />
           </>
