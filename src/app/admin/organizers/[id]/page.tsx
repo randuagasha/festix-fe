@@ -15,7 +15,7 @@ import {
   CreditCard,
   FileText,
   AlertTriangle,
-  ExternalLink,
+  ZoomIn,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +29,10 @@ import {
 } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/admin/shared/status-badge";
 import { ConfirmDialog } from "@/components/admin/shared/confirm-dialog";
+import {
+  ImageInspectorDialog,
+  type InspectedImage,
+} from "@/components/admin/shared/image-inspector-dialog";
 import {
   fetchAdminOrganizerDetail,
   approveOrganizer,
@@ -72,6 +76,9 @@ export default function OrganizerDetailPage({
   const [selectedDoc, setSelectedDoc] = useState<OrganizerDocument | null>(null);
   const [docRejectDialogOpen, setDocRejectDialogOpen] = useState(false);
   const [docRejectionReason, setDocRejectionReason] = useState("");
+  const [inspectedImage, setInspectedImage] = useState<InspectedImage | null>(
+    null,
+  );
 
   useEffect(() => {
     async function loadData() {
@@ -398,26 +405,46 @@ export default function OrganizerDetailPage({
                     </p>
                   )}
 
-                  <div className="relative mt-3 h-40 w-full overflow-hidden rounded-lg bg-muted">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInspectedImage({
+                        src: doc.fileUrl,
+                        title: documentTypeLabels[doc.type] || doc.type,
+                        subtitle: `${organizer.organizationName} · Uploaded ${new Date(doc.createdAt).toLocaleDateString()}`,
+                      })
+                    }
+                    className="group relative mt-3 block h-40 w-full cursor-zoom-in overflow-hidden rounded-lg bg-muted text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-label={`Inspect ${documentTypeLabels[doc.type] || doc.type}`}
+                  >
                     <Image
                       src={doc.fileUrl}
                       alt={doc.type}
                       fill
-                      className="object-cover"
+                      className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                     />
-                  </div>
+                    <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-black/65 px-2 py-1 text-[11px] font-medium text-white backdrop-blur-xs opacity-90 transition-opacity group-hover:opacity-100">
+                      <ZoomIn className="size-3" />
+                      Inspect
+                    </span>
+                  </button>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-border">
-                  <a
-                    href={doc.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInspectedImage({
+                        src: doc.fileUrl,
+                        title: documentTypeLabels[doc.type] || doc.type,
+                        subtitle: `${organizer.organizationName} · Uploaded ${new Date(doc.createdAt).toLocaleDateString()}`,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
                   >
                     <span>View Full Image</span>
-                    <ExternalLink className="size-3" />
-                  </a>
+                    <ZoomIn className="size-3" />
+                  </button>
 
                   {isPending && doc.status === "PENDING" && (
                     <div className="flex gap-1.5">
@@ -534,6 +561,11 @@ export default function OrganizerDetailPage({
           </div>
         </DialogPopup>
       </Dialog>
+
+      <ImageInspectorDialog
+        image={inspectedImage}
+        onClose={() => setInspectedImage(null)}
+      />
     </div>
   );
 }

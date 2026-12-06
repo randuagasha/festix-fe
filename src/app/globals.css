@@ -139,3 +139,16 @@
     font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   }
 }
+
+[data-sonner-toast].cn-toast {
+  background: linear-gradient(135deg, #0099FF 0%, #0077CC 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+[data-sonner-toast].cn-toast [data-icon],
+[data-sonner-toast].cn-toast [data-icon] svg,
+[data-sonner-toast].cn-toast [data-title],
+[data-sonner-toast].cn-toast [data-description] {
+  color: #ffffff !important;
+}

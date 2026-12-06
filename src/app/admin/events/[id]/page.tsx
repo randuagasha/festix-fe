@@ -17,6 +17,7 @@ import {
   User,
   Tag,
   Ticket,
+  ZoomIn,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +31,10 @@ import {
 } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/admin/shared/status-badge";
 import { ConfirmDialog } from "@/components/admin/shared/confirm-dialog";
+import {
+  ImageInspectorDialog,
+  type InspectedImage,
+} from "@/components/admin/shared/image-inspector-dialog";
 import {
   fetchAdminEventDetail,
   approveEvent,
@@ -58,6 +63,9 @@ export default function EventDetailPage({
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  const [inspectedImage, setInspectedImage] = useState<InspectedImage | null>(
+    null,
+  );
 
   useEffect(() => {
     async function loadEvent() {
@@ -248,14 +256,72 @@ export default function EventDetailPage({
       )}
 
       {/* Cover image */}
-      <div className="relative h-64 w-full overflow-hidden rounded-xl border border-border bg-muted">
+      <button
+        type="button"
+        onClick={() =>
+          setInspectedImage({
+            src: event.coverImageUrl,
+            title: `${event.title} — Cover Image`,
+            subtitle: `Organizer: ${orgName}`,
+          })
+        }
+        className="group relative block h-64 w-full cursor-zoom-in overflow-hidden rounded-xl border border-border bg-muted text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        aria-label="View full cover image"
+      >
         <Image
           src={event.coverImageUrl}
           alt={event.title}
           fill
-          className="object-cover"
+          className="object-cover transition-transform duration-200 group-hover:scale-[1.01]"
         />
-      </div>
+        <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-lg bg-black/70 px-3 py-1.5 font-sans text-xs font-semibold text-white backdrop-blur-xs transition-colors group-hover:bg-black/85">
+          <ZoomIn className="size-3.5" />
+          View Full Image
+        </span>
+      </button>
+
+      {event.venueImageUrl && (
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="mb-2.5 flex items-center justify-between">
+            <p className="font-sans text-xs font-semibold text-foreground">
+              Venue Layout Image
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setInspectedImage({
+                  src: event.venueImageUrl!,
+                  title: `${event.title} — Venue Layout`,
+                  subtitle: event.location,
+                })
+              }
+              className="inline-flex items-center gap-1 font-sans text-xs font-medium text-primary hover:underline cursor-pointer"
+            >
+              <ZoomIn className="size-3.5" />
+              View Full Image
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setInspectedImage({
+                src: event.venueImageUrl!,
+                title: `${event.title} — Venue Layout`,
+                subtitle: event.location,
+              })
+            }
+            className="group relative block h-44 w-full cursor-zoom-in overflow-hidden rounded-lg border border-border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label="View full venue image"
+          >
+            <Image
+              src={event.venueImageUrl}
+              alt={`${event.title} venue`}
+              fill
+              className="object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+            />
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {/* Main Content */}
@@ -452,6 +518,11 @@ export default function EventDetailPage({
           </div>
         </DialogPopup>
       </Dialog>
+
+      <ImageInspectorDialog
+        image={inspectedImage}
+        onClose={() => setInspectedImage(null)}
+      />
     </div>
   );
 }
