@@ -34,6 +34,7 @@ const pageTitles: Record<string, string> = {
   "/organizer/events/create": "Create Event",
   "/organizer/staff": "Staff & Team Roster",
   "/organizer/analytics": "Performance & Analytics",
+  "/organizer/refunds": "Refund Center",
   "/organizer/settings": "Organization Settings",
 };
 

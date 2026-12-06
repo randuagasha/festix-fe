@@ -72,8 +72,21 @@ export interface OrganizerDashboardData {
     draftEvents: number;
     rejectedEvents: number;
     paidOrdersCount: number;
+    activePaidOrdersCount: number;
     totalTicketsSold: number;
+    grossTicketsSold: number;
+    refundedTicketsCount: number;
     grossRevenue: number;
+    successfulRefunds: number;
+    successfulRefundsOriginal: number;
+    successfulRefundsDeduction: number;
+    netRevenue: number;
+    pendingRefundsAmount: number;
+    processingRefundsAmount: number;
+    totalRefundRequests: number;
+    pendingRefundsCount: number;
+    succeededRefundsCount: number;
+    rejectedOrFailedRefundsCount: number;
     checkedInAttendees: number;
   };
   upcomingEvents: {
@@ -108,11 +121,68 @@ export interface OrganizerDashboardData {
     buyerName: string;
     buyerEmail: string;
     ticketName: string;
+    eventId: string;
     eventTitle: string;
     quantity: number;
+    activeQuantity: number;
+    refundedQuantity: number;
+    refundStatus: string | null;
     totalAmount: number;
     createdAt: string;
   }[];
+}
+
+export interface OrganizerAnalyticsMonthlyPoint {
+  month: string;
+  grossRevenue: number;
+  successfulRefunds: number;
+  netRevenue: number;
+  ticketsSold: number;
+  refundedTickets: number;
+}
+
+export interface OrganizerAnalyticsEventRow {
+  id: string;
+  title: string;
+  category: string;
+  status: string;
+  startDatetime: string;
+  totalQuota: number;
+  availableQuota: number;
+  activeTicketsSold: number;
+  grossTicketsSold: number;
+  refundedTicketsCount: number;
+  grossRevenue: number;
+  successfulRefunds: number;
+  pendingRefundsAmount: number;
+  netRevenue: number;
+  refundRequestsCount: number;
+}
+
+export interface OrganizerAnalyticsData {
+  organizationName: string;
+  metrics: {
+    totalEvents: number;
+    paidOrdersCount: number;
+    activePaidOrdersCount: number;
+    totalTicketsSold: number;
+    grossTicketsSold: number;
+    refundedTicketsCount: number;
+    grossRevenue: number;
+    successfulRefunds: number;
+    successfulRefundsOriginal: number;
+    successfulRefundsDeduction: number;
+    netRevenue: number;
+    pendingRefundsAmount: number;
+    processingRefundsAmount: number;
+    totalRefundRequests: number;
+    pendingRefundsCount: number;
+    succeededRefundsCount: number;
+    rejectedOrFailedRefundsCount: number;
+    checkedInAttendees: number;
+  };
+  monthlySeries: OrganizerAnalyticsMonthlyPoint[];
+  eventBreakdown: OrganizerAnalyticsEventRow[];
 }
 
 export interface OrganizerEvent {

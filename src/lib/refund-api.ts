@@ -1,12 +1,16 @@
 import Cookies from "js-cookie";
 import { API_URL } from "../../api";
 import { adminFetch } from "./admin-api";
+import { organizerFetch } from "./organizer-api";
 import type { PaginatedResponse } from "./admin-types";
 import type {
   CustomerRefund,
   CustomerRefundDetail,
   AdminRefund,
   AdminRefundDetail,
+  OrganizerRefund,
+  OrganizerRefundDetail,
+  OrganizerRefundStats,
   RefundStatus,
   RefundType,
   SimulatedWithdrawal,
@@ -255,4 +259,49 @@ export function calculateRefundBalance(
     availableBalance,
     pendingRefunds,
   };
+}
+
+// ==========================================
+// ORGANIZER MONITORING APIS (READ-ONLY)
+// ==========================================
+
+export interface FetchOrganizerRefundsParams {
+  page?: number;
+  limit?: number;
+  status?: RefundStatus;
+  type?: RefundType;
+  eventId?: string;
+  search?: string;
+}
+
+export async function fetchOrganizerRefundStats(
+  eventId?: string,
+): Promise<OrganizerRefundStats> {
+  const qs = eventId ? `?eventId=${encodeURIComponent(eventId)}` : "";
+  return organizerFetch<OrganizerRefundStats>(`/refunds/organizer/stats${qs}`);
+}
+
+export async function fetchOrganizerRefunds(
+  params: FetchOrganizerRefundsParams = {},
+): Promise<PaginatedResponse<OrganizerRefund>> {
+  const searchParams = new URLSearchParams();
+  if (params.page) searchParams.set("page", params.page.toString());
+  if (params.limit) searchParams.set("limit", params.limit.toString());
+  if (params.status) searchParams.set("status", params.status);
+  if (params.type) searchParams.set("type", params.type);
+  if (params.eventId) searchParams.set("eventId", params.eventId);
+  if (params.search?.trim()) searchParams.set("search", params.search.trim());
+
+  const query = searchParams.toString();
+  return organizerFetch<PaginatedResponse<OrganizerRefund>>(
+    `/refunds/organizer${query ? `?${query}` : ""}`,
+  );
+}
+
+export async function fetchOrganizerRefundDetail(
+  refundId: string,
+): Promise<OrganizerRefundDetail> {
+  return organizerFetch<OrganizerRefundDetail>(
+    `/refunds/organizer/${encodeURIComponent(refundId)}`,
+  );
 }

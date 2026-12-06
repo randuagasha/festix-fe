@@ -10,6 +10,7 @@ import {
   CalendarPlus,
   Users,
   BarChart3,
+  RotateCcw,
   Settings,
   Ticket,
   Sparkles,
@@ -95,6 +96,11 @@ export function OrganizerSidebar() {
           label: "Analytics",
           href: "/organizer/analytics",
           icon: BarChart3,
+        },
+        {
+          label: "Refunds",
+          href: "/organizer/refunds",
+          icon: RotateCcw,
         },
         {
           label: "Settings",

@@ -180,3 +180,89 @@ export interface SimulatedWithdrawal {
   referenceNumber: string;
   createdAt: string;
 }
+
+export interface OrganizerRefundStats {
+  totalRequests: number;
+  pendingCount: number;
+  pendingApprovalCount: number;
+  approvedCount: number;
+  processingCount: number;
+  succeededCount: number;
+  rejectedCount: number;
+  failedCount: number;
+  rejectedOrFailedCount: number;
+  successfulRefundedAmount: number;
+  successfulOriginalAmount: number;
+  successfulDeductionAmount: number;
+  pendingRefundAmount: number;
+}
+
+export interface OrganizerRefund {
+  id: string;
+  orderId: string;
+  eventId: string;
+  type: RefundType;
+  status: RefundStatus;
+  originalAmount: string | number;
+  deductionAmount: string | number;
+  amount: string | number;
+  reason: string;
+  adminReason?: string | null;
+  approvedAt?: string | null;
+  rejectedAt?: string | null;
+  succeededAt?: string | null;
+  failedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  event: {
+    id: string;
+    title: string;
+    location?: string | null;
+    coverImageUrl?: string | null;
+    startDatetime: string;
+    endDatetime?: string;
+    status?: string;
+  };
+  order: {
+    id: string;
+    orderNumber: string;
+    paymentStatus: string;
+    createdAt?: string;
+  };
+  requestedBy: {
+    id: string;
+    fullName: string;
+  };
+}
+
+export interface OrganizerRefundTimelineEntry {
+  key: string;
+  label: string;
+  timestamp: string;
+  note?: string | null;
+}
+
+export interface OrganizerRefundDetail extends OrganizerRefund {
+  order: OrganizerRefund["order"] & {
+    orderItems: {
+      id: string;
+      quantity: number;
+      price: string | number;
+      ticketType: {
+        id: string;
+        name: string;
+        eventId: string;
+        price: string | number;
+      };
+      issuedTickets: {
+        id: string;
+        ticketCode: string;
+        isRedeemed: boolean;
+        isCancelled: boolean;
+        isRefunded: boolean;
+        refundedAt?: string | null;
+      }[];
+    }[];
+  };
+  timeline: OrganizerRefundTimelineEntry[];
+}

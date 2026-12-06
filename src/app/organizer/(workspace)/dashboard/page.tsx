@@ -8,7 +8,6 @@ import {
   CalendarPlus,
   Ticket,
   DollarSign,
-  Users,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
@@ -18,6 +17,8 @@ import {
   Sparkles,
   RefreshCw,
   Eye,
+  RotateCcw,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -141,11 +142,11 @@ export default function OrganizerDashboardPage() {
 
       {/* 2. Key Scoped Metric Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Gross Revenue */}
+        {/* Net Revenue */}
         <Card className="rounded-2xl border border-border bg-card shadow-xs transition-all hover:shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Gross Revenue
+              Net Revenue
             </CardTitle>
             <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <DollarSign className="size-4.5" />
@@ -153,19 +154,20 @@ export default function OrganizerDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="font-heading text-2xl font-bold text-foreground">
-              {formatCurrency(metrics.grossRevenue)}
+              {formatCurrency(metrics.netRevenue)}
             </div>
             <p className="mt-1 font-sans text-xs text-muted-foreground">
-              From {metrics.paidOrdersCount} paid transactions
+              Gross {formatCurrency(metrics.grossRevenue)} − Refunds{" "}
+              {formatCurrency(metrics.successfulRefunds)}
             </p>
           </CardContent>
         </Card>
 
-        {/* Tickets Sold */}
+        {/* Active Tickets Sold */}
         <Card className="rounded-2xl border border-border bg-card shadow-xs transition-all hover:shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="font-sans text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Tickets Sold
+              Active Tickets Sold
             </CardTitle>
             <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Ticket className="size-4.5" />
@@ -176,7 +178,9 @@ export default function OrganizerDashboardPage() {
               {metrics.totalTicketsSold.toLocaleString()}
             </div>
             <p className="mt-1 font-sans text-xs text-muted-foreground">
-              Total issued tickets across events
+              {metrics.refundedTicketsCount > 0
+                ? `${metrics.grossTicketsSold.toLocaleString()} paid issued · ${metrics.refundedTicketsCount.toLocaleString()} refunded`
+                : `Across ${metrics.paidOrdersCount} paid orders`}
             </p>
           </CardContent>
         </Card>
@@ -220,6 +224,80 @@ export default function OrganizerDashboardPage() {
             </p>
           </CardContent>
         </Card>
+      </section>
+
+      {/* 2b. Financial & Refund Summary Strip */}
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 flex-1">
+            <div>
+              <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Gross Revenue
+              </p>
+              <p className="mt-1 font-heading text-base font-bold text-foreground">
+                {formatCurrency(metrics.grossRevenue)}
+              </p>
+              <p className="font-sans text-[11px] text-muted-foreground">
+                Paid ticket sales
+              </p>
+            </div>
+            <div>
+              <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Successful Refunds
+              </p>
+              <p className="mt-1 font-heading text-base font-bold text-rose-600 dark:text-rose-400">
+                − {formatCurrency(metrics.successfulRefunds)}
+              </p>
+              <p className="font-sans text-[11px] text-muted-foreground">
+                {metrics.succeededRefundsCount} succeeded payout(s)
+              </p>
+            </div>
+            <div>
+              <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Pending Refunds
+              </p>
+              <p className="mt-1 font-heading text-base font-bold text-amber-600 dark:text-amber-400">
+                {formatCurrency(metrics.pendingRefundsAmount)}
+              </p>
+              <p className="font-sans text-[11px] text-muted-foreground">
+                {metrics.pendingRefundsCount} in review / processing
+              </p>
+            </div>
+            <div>
+              <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Net Revenue
+              </p>
+              <p className="mt-1 font-heading text-base font-bold text-emerald-600 dark:text-emerald-400">
+                {formatCurrency(metrics.netRevenue)}
+              </p>
+              <p className="font-sans text-[11px] text-muted-foreground">
+                Reporting figure (not payout)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+            <Link
+              href="/organizer/refunds"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-2 font-sans text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            >
+              <RotateCcw className="size-3.5" />
+              Refund Center
+              {metrics.pendingRefundsCount > 0 && (
+                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                  {metrics.pendingRefundsCount}
+                </span>
+              )}
+            </Link>
+            <Link
+              href="/organizer/analytics"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary/10 px-3.5 py-2 font-sans text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+            >
+              <BarChart3 className="size-3.5" />
+              Analytics
+            </Link>
+          </div>
+        </div>
       </section>
 
       {/* 3. Action Items Banner (if any) */}
@@ -424,11 +502,27 @@ export default function OrganizerDashboardPage() {
               ) : (
                 <div className="divide-y divide-border/60">
                   {recentSales.map((sale) => (
-                    <div key={sale.orderId} className="flex items-center justify-between py-3">
+                    <div
+                      key={`${sale.orderId}-${sale.ticketName}-${sale.eventId}`}
+                      className="flex items-center justify-between py-3"
+                    >
                       <div className="min-w-0 flex-1 pr-3">
-                        <p className="font-sans text-xs font-bold text-foreground truncate">
-                          {sale.buyerName}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-sans text-xs font-bold text-foreground truncate">
+                            {sale.buyerName}
+                          </p>
+                          {sale.refundStatus === "SUCCEEDED" ? (
+                            <span className="shrink-0 rounded-full bg-rose-500/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                              Refunded
+                            </span>
+                          ) : sale.refundStatus &&
+                            sale.refundStatus !== "REJECTED" &&
+                            sale.refundStatus !== "FAILED" ? (
+                            <span className="shrink-0 rounded-full bg-amber-500/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                              Refund Pending
+                            </span>
+                          ) : null}
+                        </div>
                         <p className="mt-0.5 font-sans text-[11px] text-muted-foreground truncate">
                           {sale.quantity}x {sale.ticketName} • {sale.eventTitle}
                         </p>
@@ -437,7 +531,13 @@ export default function OrganizerDashboardPage() {
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="font-heading text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                        <span
+                          className={`font-heading text-xs font-bold ${
+                            sale.refundStatus === "SUCCEEDED"
+                              ? "text-muted-foreground line-through"
+                              : "text-emerald-600 dark:text-emerald-400"
+                          }`}
+                        >
                           +{formatCurrency(sale.totalAmount)}
                         </span>
                       </div>

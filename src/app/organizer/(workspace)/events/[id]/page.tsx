@@ -42,6 +42,8 @@ import { toast } from "sonner";
 import {
   organizerFetch,
   OrganizerApiError,
+  type OrganizerAnalyticsData,
+  type OrganizerAnalyticsEventRow,
   type OrganizerEvent,
   type OrganizerCheckinData,
 } from "@/lib/organizer-api";
@@ -88,6 +90,8 @@ export default function EventWorkspacePage({
   // Check-in data for Tab 4
   const [checkinData, setCheckinData] = useState<OrganizerCheckinData | null>(null);
   const [loadingCheckin, setLoadingCheckin] = useState(false);
+  const [eventFinancials, setEventFinancials] =
+    useState<OrganizerAnalyticsEventRow | null>(null);
 
   // Modals state
   const [tierModalOpen, setTierModalOpen] = useState(false);
@@ -152,6 +156,15 @@ export default function EventWorkspacePage({
   useEffect(() => {
     if (activeTab === "checkin") {
       loadCheckinData();
+    } else if (activeTab === "analytics") {
+      organizerFetch<OrganizerAnalyticsData>("/organizer/analytics")
+        .then((res) => {
+          const match = res.eventBreakdown.find((e) => e.id === eventId) ?? null;
+          setEventFinancials(match);
+        })
+        .catch(() => {
+          // keep quota cards functional even if analytics fetch fails
+        });
     }
   }, [activeTab, eventId]);
 
@@ -1009,12 +1022,64 @@ export default function EventWorkspacePage({
       {/* TAB 5: ANALYTICS */}
       {activeTab === "analytics" && (
         <div className="space-y-6">
-          <div>
-            <h2 className="font-heading text-lg font-bold">Event Sales Analytics</h2>
-            <p className="font-sans text-xs text-muted-foreground">
-              Tier-by-tier sales breakdown and revenue contribution.
-            </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-heading text-lg font-bold">Event Sales Analytics</h2>
+              <p className="font-sans text-xs text-muted-foreground">
+                Audited event revenue, refund deductions, and tier-by-tier quota utilization.
+              </p>
+            </div>
+            <Link
+              href="/organizer/refunds"
+              className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-primary hover:underline"
+            >
+              Monitor Event Refunds
+            </Link>
           </div>
+
+          {eventFinancials && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Card className="rounded-2xl border p-4 shadow-xs">
+                <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Gross Revenue
+                </p>
+                <p className="mt-1 font-heading text-lg font-bold text-foreground">
+                  {formatCurrency(eventFinancials.grossRevenue)}
+                </p>
+              </Card>
+              <Card className="rounded-2xl border p-4 shadow-xs">
+                <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Successful Refunds
+                </p>
+                <p className="mt-1 font-heading text-lg font-bold text-rose-600 dark:text-rose-400">
+                  {eventFinancials.successfulRefunds > 0
+                    ? `− ${formatCurrency(eventFinancials.successfulRefunds)}`
+                    : formatCurrency(0)}
+                </p>
+              </Card>
+              <Card className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.03] p-4 shadow-xs">
+                <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Net Revenue
+                </p>
+                <p className="mt-1 font-heading text-lg font-bold text-foreground">
+                  {formatCurrency(eventFinancials.netRevenue)}
+                </p>
+              </Card>
+              <Card className="rounded-2xl border p-4 shadow-xs">
+                <p className="font-sans text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Active Sold
+                </p>
+                <p className="mt-1 font-heading text-lg font-bold text-foreground">
+                  {eventFinancials.activeTicketsSold}
+                  {eventFinancials.refundedTicketsCount > 0 && (
+                    <span className="ml-1.5 font-sans text-[11px] font-normal text-rose-600">
+                      ({eventFinancials.refundedTicketsCount} refunded)
+                    </span>
+                  )}
+                </p>
+              </Card>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {event.ticketTypes.map((tier) => {
