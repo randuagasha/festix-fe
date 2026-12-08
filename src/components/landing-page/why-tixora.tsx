@@ -35,7 +35,7 @@ export function WhyTixora() {
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-16">
           <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Kenapa Memilih Tixora
+            Kenapa Memilih Festix
           </h2>
           <p className="mt-3 font-sans text-sm text-muted-foreground leading-relaxed">
             Platform ticketing modern yang dirancang untuk memberikan pengalaman

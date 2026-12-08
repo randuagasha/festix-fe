@@ -242,7 +242,7 @@ export function EventsPage() {
         {/* Page Header */}
         <div className="mb-8 border-b pb-8">
           <p className="font-sans text-xs font-semibold uppercase tracking-wider text-primary">
-            Explore Tixora
+            Explore Festix
           </p>
           <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight sm:text-4xl">
             Find your next experience.

@@ -42,7 +42,7 @@ export function HomeNavbar() {
           href="/customers/home"
           className="font-heading text-xl font-bold text-foreground"
         >
-          Tixora<span className="text-primary">.</span>
+          Festix<span className="text-primary">.</span>
         </Link>
 
         <nav className="hidden items-center gap-8 md:flex">

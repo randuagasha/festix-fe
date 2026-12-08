@@ -70,7 +70,7 @@ export function OrganizerCta() {
 
           <p className="mt-3 max-w-xl font-sans text-sm leading-6 text-white/70 sm:text-base">
             Jadikan ide kamu sebuah pengalaman. Daftar sebagai organizer dan
-            mulai buat, kelola, serta jual tiket event kamu di Tixora.
+            mulai buat, kelola, serta jual tiket event kamu di Festix.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-4">

@@ -534,7 +534,7 @@ export default function EventWorkspacePage({
                 <Clock className="size-5" /> Under Administrative Review
               </div>
               <p className="mt-1 font-sans text-xs text-muted-foreground">
-                Your event has been submitted to the Tixora curation team. Once approved, the event will go live automatically, and pending staff invitations will activate.
+                Your event has been submitted to the Festix curation team. Once approved, the event will go live automatically, and pending staff invitations will activate.
               </p>
             </div>
           )}

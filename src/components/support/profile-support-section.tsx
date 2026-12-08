@@ -80,7 +80,7 @@ export function ProfileSupportSection() {
             Support Tickets
           </h2>
           <p className="mt-1 font-sans text-sm text-muted-foreground">
-            Laporkan kendala dan berkomunikasi langsung dengan tim admin Tixora.
+            Laporkan kendala dan berkomunikasi langsung dengan tim admin Festix.
           </p>
         </div>
 

@@ -8,7 +8,7 @@ export default function LoginPage() {
       <div className="flex flex-col p-6 md:p-10">
         <div className="flex justify-center md:justify-start">
           <Link href="/landing-page" className="font-heading text-xl font-bold text-foreground">
-            Tixora<span className="text-primary">.</span>
+            Festix<span className="text-primary">.</span>
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-center">
@@ -20,7 +20,7 @@ export default function LoginPage() {
 
       <AuthShowcasePanel
         headline="Temukan event terbaik di sekitarmu."
-        description="Bergabunglah dengan ribuan pengguna yang sudah menikmati kemudahan membeli tiket bersama Tixora."
+        description="Bergabunglah dengan ribuan pengguna yang sudah menikmati kemudahan membeli tiket bersama Festix."
       />
     </div>
   );

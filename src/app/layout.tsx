@@ -15,7 +15,7 @@ const sora = Sora({
 })
 
 export const metadata: Metadata = {
-  title: "Tixora",
+  title: "Festix",
   description: "Ticketing platform",
 }
 

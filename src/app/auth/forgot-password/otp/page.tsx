@@ -8,7 +8,7 @@ export default function OtpPage() {
       <div className="w-full max-w-sm">
         <div className="flex justify-center mb-8">
           <Link href="/landing-page" className="font-heading text-xl font-bold text-foreground">
-            Tixora<span className="text-primary">.</span>
+            Festix<span className="text-primary">.</span>
           </Link>
         </div>
 

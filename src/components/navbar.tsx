@@ -57,7 +57,7 @@ export function Navbar({ isLoggedIn }: { isLoggedIn: boolean }) {
             href="/landing-page"
             className="font-heading text-xl font-bold tracking-tight text-foreground transition-opacity hover:opacity-90"
           >
-            Tixora<span className="text-primary">.</span>
+            Festix<span className="text-primary">.</span>
           </Link>
 
           <div className="hidden md:flex items-center gap-7">

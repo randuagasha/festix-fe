@@ -491,7 +491,7 @@ export function EventDetailContent() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="size-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-                    <span>Tunjukkan kode QR e-tiket kepada kru check-in resmi Tixora di lokasi acara untuk penukaran gelang/tanda masuk.</span>
+                    <span>Tunjukkan kode QR e-tiket kepada kru check-in resmi Festix di lokasi acara untuk penukaran gelang/tanda masuk.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="size-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
@@ -576,7 +576,7 @@ export function EventDetailContent() {
 
                     {/* Informative Read-Only Notice */}
                     <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5 text-center font-sans text-xs text-muted-foreground">
-                      <p className="font-semibold text-foreground">Katalog Tiket Resmi Tixora</p>
+                      <p className="font-semibold text-foreground">Katalog Tiket Resmi Festix</p>
                       <p className="mt-0.5 text-[11px]">
                         E-tiket terbit otomatis ke akun Anda setelah pembayaran tervalidasi di sistem.
                       </p>

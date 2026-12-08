@@ -338,7 +338,7 @@ export function TransactionsContent() {
                 </h3>
                 <p className="font-sans text-xs text-muted-foreground">
                   {transactions.length === 0
-                    ? "Anda belum pernah melakukan pemesanan tiket event. Jelajahi berbagai konser dan festival seru di Tixora!"
+                    ? "Anda belum pernah melakukan pemesanan tiket event. Jelajahi berbagai konser dan festival seru di Festix!"
                     : "Coba ubah kata kunci pencarian atau ganti filter status transaksi di atas."}
                 </p>
               </div>

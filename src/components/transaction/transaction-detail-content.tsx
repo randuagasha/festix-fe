@@ -518,7 +518,7 @@ export function TransactionDetailContent() {
                     </Button>
 
                     <p className="text-center font-sans text-[11px] text-muted-foreground">
-                      Dengan melanjutkan, Anda menyetujui ketentuan pembelian tiket Tixora.
+                      Dengan melanjutkan, Anda menyetujui ketentuan pembelian tiket Festix.
                     </p>
                   </div>
                 </Card>

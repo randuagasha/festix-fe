@@ -66,7 +66,7 @@ export function StaffSidebar({
           </div>
           <div className="flex flex-col">
             <span className="font-heading text-base font-bold tracking-tight text-foreground">
-              Tixora<span className="text-primary">.</span>
+              Festix<span className="text-primary">.</span>
             </span>
             <span className="flex items-center gap-1 font-sans text-[11px] font-medium text-primary">
               <ShieldCheck className="size-3" /> Staff Workspace

@@ -198,7 +198,7 @@ export function AdminSidebar() {
     <WorkspaceSidebar
       workspaceType="admin"
       brand={{
-        title: "Tixora",
+        title: "Festix",
         subtitle: "Admin Workspace",
         href: "/admin/dashboard",
         logoIcon: Shield,
@@ -206,7 +206,7 @@ export function AdminSidebar() {
       navGroups={navGroups}
       user={{
         name: displayName,
-        email: user?.email || "admin@tixora.com",
+        email: user?.email || "admin@festix.com",
         subtitle: user?.role || "ADMIN",
         avatar: user?.avatar,
       }}

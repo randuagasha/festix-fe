@@ -344,7 +344,7 @@ export function OrganizerForm({
 
         <p className="mt-3 max-w-md font-sans text-sm leading-relaxed text-muted-foreground">
           Your application has been approved. You can now create and manage
-          events on Tixora.
+          events on Festix.
         </p>
 
         <div className="mt-6 flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 font-sans text-xs font-medium text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400">
@@ -388,7 +388,7 @@ export function OrganizerForm({
               <p className="font-sans text-sm md:text-base leading-relaxed text-muted-foreground">
                 {isResubmission
                   ? "Review your previous application, make the necessary changes, and submit it again."
-                  : "Tell us about your organization and provide the required documents to start hosting events on Tixora."}
+                  : "Tell us about your organization and provide the required documents to start hosting events on Festix."}
               </p>
             </div>
 

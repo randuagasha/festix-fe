@@ -32,7 +32,7 @@ export function HowItWorks() {
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-16">
           <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Cara Kerja Tixora
+            Cara Kerja Festix
           </h2>
           <p className="mt-3 font-sans text-sm text-muted-foreground">
             Tiga langkah mudah untuk menghadiri event favoritmu tanpa antre.

@@ -91,7 +91,7 @@ export function HeroSection({ events = [] }: HeroSectionProps) {
               <div className="relative aspect-[16/11] w-full overflow-hidden bg-muted">
                 <Image
                   src="/images/hero.jpg"
-                  alt="Festival dan konser musik di Tixora"
+                  alt="Festival dan konser musik di Festix"
                   fill
                   priority
                   className="object-cover transition-transform duration-700 hover:scale-105"

@@ -119,7 +119,7 @@ export default function OrganizerSettingsPage() {
               </span>
             </div>
             <p className="font-sans text-xs text-muted-foreground">
-              Official Tixora event organizer account • Approved & in good standing
+              Official Festix event organizer account • Approved & in good standing
             </p>
           </div>
         </div>

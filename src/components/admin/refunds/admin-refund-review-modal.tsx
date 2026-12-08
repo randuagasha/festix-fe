@@ -404,9 +404,9 @@ export function AdminRefundReviewModal({
               </div>
             )}
 
-            {/* Failure Reason if FAILED */}
+            {/* Failure Reason if FAILED + Retry */}
             {detail.status === "FAILED" && (
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4">
+              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 space-y-3">
                 <div className="flex items-start gap-3">
                   <AlertCircle className="size-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   <div>
@@ -417,6 +417,18 @@ export function AdminRefundReviewModal({
                       {detail.failureReason || "Terjadi kesalahan pada gateway pembayaran (Xendit)."}
                     </p>
                   </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    onClick={handleApprove}
+                    disabled={processing}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1.5 text-xs"
+                  >
+                    {processing ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+                    <span>Coba Proses Ulang Refund</span>
+                  </Button>
                 </div>
               </div>
             )}

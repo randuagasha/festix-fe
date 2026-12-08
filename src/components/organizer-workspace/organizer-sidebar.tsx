@@ -142,7 +142,7 @@ export function OrganizerSidebar() {
     <WorkspaceSidebar
       workspaceType="organizer"
       brand={{
-        title: "Tixora",
+        title: "Festix",
         subtitle: "Organizer Hub",
         subtitleIcon: Sparkles,
         href: "/organizer/dashboard",
@@ -151,7 +151,7 @@ export function OrganizerSidebar() {
       navGroups={navGroups}
       user={{
         name: displayName,
-        email: user?.email || "organizer@tixora.com",
+        email: user?.email || "organizer@festix.com",
         subtitle: orgName || "Organizer",
         avatar: user?.avatar,
       }}

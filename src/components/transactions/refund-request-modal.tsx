@@ -153,7 +153,7 @@ export function RefundRequestModal({
                 Ajukan Refund Tiket
               </DialogTitle>
               <DialogDescription className="font-sans text-xs text-muted-foreground mt-1">
-                Isi alasan pengajuan refund Anda. Permintaan akan ditinjau secara teliti oleh admin Tixora.
+                Isi alasan pengajuan refund Anda. Permintaan akan ditinjau secara teliti oleh admin Festix.
               </DialogDescription>
             </div>
 
@@ -245,7 +245,7 @@ export function RefundRequestModal({
                 Ketentuan Pengembalian Dana:
               </p>
               <p className="leading-relaxed">
-                Refund dikenakan potongan biaya platform sebesar 5%. Nilai pengembalian dana final akan dikonfirmasi dan diproses setelah permohonan disetujui oleh admin Tixora.
+                Refund dikenakan potongan biaya platform sebesar 5%. Nilai pengembalian dana final akan dikonfirmasi dan diproses setelah permohonan disetujui oleh admin Festix.
               </p>
             </div>
 

@@ -8,7 +8,7 @@ export default function VerifyEmailPage() {
       <div className="flex flex-col p-6 md:p-10">
         <div className="flex justify-center md:justify-start">
           <Link href="/landing-page" className="font-heading text-xl font-bold text-foreground">
-            Tixora<span className="text-primary">.</span>
+            Festix<span className="text-primary">.</span>
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-center">

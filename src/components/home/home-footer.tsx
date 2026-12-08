@@ -10,7 +10,7 @@ export function HomeFooter() {
               href="/customers/home"
               className="font-heading text-xl font-bold text-foreground"
             >
-              Tixora<span className="text-primary">.</span>
+              Festix<span className="text-primary">.</span>
             </Link>
 
             <p className="mt-3 max-w-xs font-sans text-sm leading-6 text-muted-foreground">
@@ -51,7 +51,7 @@ export function HomeFooter() {
         </div>
 
         <div className="mt-10 border-t border-border pt-6 font-sans text-xs text-muted-foreground">
-          &copy; 2026 Tixora. All rights reserved.
+          &copy; 2026 Festix. All rights reserved.
         </div>
       </div>
     </footer>

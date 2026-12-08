@@ -16,7 +16,7 @@ const REASON_CONTENT: Record<
     badge: "Login Diperlukan",
     title: "Kamu Harus Masuk Terlebih Dahulu",
     description:
-      "Halaman yang ingin kamu kunjungi memerlukan akun yang sudah masuk. Silakan kembali ke landing page untuk masuk atau mendaftar akun Tixora.",
+      "Halaman yang ingin kamu kunjungi memerlukan akun yang sudah masuk. Silakan kembali ke landing page untuk masuk atau mendaftar akun Festix.",
   },
   admin: {
     badge: "Akses Ditolak",
@@ -120,7 +120,7 @@ export default async function RestrictedPage({
             href={backHref}
             className="font-heading text-xl font-bold tracking-tight text-foreground"
           >
-            Tixora<span className="text-primary">.</span>
+            Festix<span className="text-primary">.</span>
           </Link>
         </div>
       </header>

@@ -111,7 +111,7 @@ export function TicketDetailModal({
         .replace(/[^a-zA-Z0-9_-]/g, "_")
         .slice(0, 24);
       const safeCode = ticket.ticketCode.replace(/[^a-zA-Z0-9_-]/g, "");
-      const fileName = `Tixora_${safeEventTitle}_${safeCode}.png`;
+      const fileName = `Festix_${safeEventTitle}_${safeCode}.png`;
 
       const link = document.createElement("a");
       link.download = fileName;
@@ -172,7 +172,7 @@ export function TicketDetailModal({
 
                 <div className="absolute top-4 left-4">
                   <span className="rounded-full bg-[#00adb5] px-3 py-1 font-heading text-[11px] font-bold text-white shadow-xs tracking-wider uppercase">
-                    TIXORA PASS
+                    FESTIX PASS
                   </span>
                 </div>
 

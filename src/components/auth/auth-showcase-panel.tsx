@@ -14,7 +14,7 @@ export function AuthShowcasePanel({
       {/* Primary event photograph */}
       <Image
         src="/images/konser.jpeg"
-        alt="Live concert atmosphere on Tixora"
+        alt="Live concert atmosphere on Festix"
         fill
         priority
         sizes="50vw"
