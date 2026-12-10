@@ -28,11 +28,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { CustomerTransaction } from "./transactions-types";
 import type { CustomerRefund } from "@/lib/refund-types";
+import {
+  PaymentCountdown,
+  parseExpiresAt,
+  useNowTick,
+} from "./payment-countdown";
 
 interface TransactionCardProps {
   transaction: CustomerTransaction;
   onViewDetails: (tx: CustomerTransaction) => void;
   onRequestRefund?: (tx: CustomerTransaction) => void;
+  onExpired?: () => void;
   refund?: CustomerRefund | null;
   hasTickets?: boolean;
 }
@@ -50,14 +56,17 @@ function formatIDR(amount: number | string): string {
 function formatDate(dateString: string) {
   try {
     const d = new Date(dateString);
-    return new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(d) + " WIB";
+    if (Number.isNaN(d.getTime())) return "Tanggal tidak valid";
+    return (
+      new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(d) + " WIB"
+    );
   } catch {
     return dateString;
   }
@@ -67,6 +76,7 @@ export function TransactionCard({
   transaction,
   onViewDetails,
   onRequestRefund,
+  onExpired,
   refund,
   hasTickets = false,
 }: TransactionCardProps) {
@@ -78,14 +88,23 @@ export function TransactionCard({
     0
   );
 
+  const expiresAtMs = parseExpiresAt(transaction.expiresAt);
+  const nowTick = useNowTick(
+    transaction.paymentStatus === "PENDING" && expiresAtMs !== null
+  );
+
   const isExpired =
     transaction.paymentStatus === "EXPIRED" ||
     (transaction.paymentStatus === "PENDING" &&
-      new Date(transaction.expiresAt).getTime() <= Date.now());
+      expiresAtMs !== null &&
+      nowTick > 0 &&
+      expiresAtMs <= nowTick);
 
   const effectiveStatus = isExpired ? "EXPIRED" : transaction.paymentStatus;
   const canContinuePayment =
-    transaction.paymentStatus === "PENDING" && !isExpired && transaction.paymentUrl;
+    transaction.paymentStatus === "PENDING" &&
+    !isExpired &&
+    Boolean(transaction.paymentUrl);
 
   // Refund Eligibility Calculation
   const now = Date.now();
@@ -160,6 +179,16 @@ export function TransactionCard({
                 {totalTickets} Tiket ({transaction.orderItems.map((i) => i.ticketType?.name).filter(Boolean).join(", ")})
               </span>
             </div>
+
+            {transaction.paymentStatus === "PENDING" && (
+              <div className="mt-2">
+                <PaymentCountdown
+                  expiresAt={transaction.expiresAt}
+                  paymentStatus={transaction.paymentStatus}
+                  onExpire={onExpired}
+                />
+              </div>
+            )}
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-4">

@@ -34,6 +34,7 @@ import {
   EventStaffPicker,
   type InvitableSearchUser,
 } from "@/components/organizer-workspace/event-staff-picker";
+import { EventDateTimePicker } from "@/components/organizer-workspace/event-datetime-picker";
 
 interface Category {
   id: string;
@@ -555,12 +556,13 @@ export default function CreateEventWizardPage() {
                     <Label htmlFor="startDatetime" className="font-sans text-xs font-semibold">
                       Start Date & Time *
                     </Label>
-                    <Input
+                    <EventDateTimePicker
                       id="startDatetime"
-                      type="datetime-local"
                       value={startDatetime}
-                      onChange={(e) => setStartDatetime(e.target.value)}
-                      className="mt-1.5 h-11 rounded-xl font-sans text-sm"
+                      onChange={setStartDatetime}
+                      placeholder="Select start date & time"
+                      defaultHour="09"
+                      defaultMinute="00"
                     />
                   </div>
 
@@ -568,13 +570,27 @@ export default function CreateEventWizardPage() {
                     <Label htmlFor="endDatetime" className="font-sans text-xs font-semibold">
                       End Date & Time *
                     </Label>
-                    <Input
+                    <EventDateTimePicker
                       id="endDatetime"
-                      type="datetime-local"
                       value={endDatetime}
-                      onChange={(e) => setEndDatetime(e.target.value)}
-                      className="mt-1.5 h-11 rounded-xl font-sans text-sm"
+                      onChange={setEndDatetime}
+                      placeholder="Select end date & time"
+                      minDateTime={startDatetime || undefined}
+                      defaultHour="18"
+                      defaultMinute="00"
+                      hasError={Boolean(
+                        startDatetime &&
+                          endDatetime &&
+                          new Date(startDatetime) >= new Date(endDatetime),
+                      )}
                     />
+                    {startDatetime &&
+                      endDatetime &&
+                      new Date(startDatetime) >= new Date(endDatetime) && (
+                        <p className="mt-1.5 font-sans text-[11px] text-destructive">
+                          End date & time must be strictly after start date & time.
+                        </p>
+                      )}
                   </div>
                 </div>
 

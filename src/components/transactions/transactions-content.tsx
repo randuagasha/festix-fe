@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,6 +24,7 @@ import { fetchCustomerRefunds } from "@/lib/refund-api";
 import { TransactionCard } from "./transaction-card";
 import { TransactionDetailModal } from "./transaction-detail-modal";
 import { RefundRequestModal } from "./refund-request-modal";
+import { parseExpiresAt, useNowTick } from "./payment-countdown";
 import type {
   CustomerTransaction,
   TransactionFilterTab,
@@ -49,7 +50,7 @@ export function TransactionsContent() {
     useState<CustomerTransaction | null>(null);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
 
-  async function loadData(isRefresh = false) {
+  const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     setError(null);
@@ -71,11 +72,39 @@ export function TransactionsContent() {
       setLoading(false);
       setRefreshing(false);
     }
-  }
+  }, [router]);
 
   useEffect(() => {
     loadData();
+  }, [loadData]);
+
+  const expirySyncTimeoutRef = useRef<number | null>(null);
+
+  const handleTransactionExpired = useCallback(() => {
+    if (expirySyncTimeoutRef.current !== null) return;
+    expirySyncTimeoutRef.current = window.setTimeout(() => {
+      expirySyncTimeoutRef.current = null;
+      loadData(true);
+    }, 350);
+  }, [loadData]);
+
+  useEffect(() => {
+    return () => {
+      if (expirySyncTimeoutRef.current !== null) {
+        window.clearTimeout(expirySyncTimeoutRef.current);
+      }
+    };
   }, []);
+
+  const hasPendingWithDeadline = useMemo(
+    () =>
+      transactions.some(
+        (t) => t.paymentStatus === "PENDING" && parseExpiresAt(t.expiresAt) !== null
+      ),
+    [transactions]
+  );
+
+  const nowTick = useNowTick(hasPendingWithDeadline);
 
   // Map refunds by order ID for fast lookup
   const refundsByOrderId = useMemo(() => {
@@ -87,13 +116,13 @@ export function TransactionsContent() {
   }, [refunds]);
 
   const pendingList = useMemo(() => {
-    const currentTime = Date.now();
-    return transactions.filter(
-      (t) =>
-        t.paymentStatus === "PENDING" &&
-        new Date(t.expiresAt).getTime() > currentTime
-    );
-  }, [transactions]);
+    return transactions.filter((t) => {
+      if (t.paymentStatus !== "PENDING") return false;
+      const exp = parseExpiresAt(t.expiresAt);
+      if (exp === null) return true;
+      return nowTick === 0 || exp > nowTick;
+    });
+  }, [transactions, nowTick]);
 
   const paidList = useMemo(
     () => transactions.filter((t) => t.paymentStatus === "PAID"),
@@ -101,15 +130,25 @@ export function TransactionsContent() {
   );
 
   const expiredList = useMemo(() => {
-    const currentTime = Date.now();
-    return transactions.filter(
-      (t) =>
-        t.paymentStatus === "EXPIRED" ||
-        t.paymentStatus === "FAILED" ||
-        (t.paymentStatus === "PENDING" &&
-          new Date(t.expiresAt).getTime() <= currentTime)
+    return transactions.filter((t) => {
+      if (t.paymentStatus === "EXPIRED" || t.paymentStatus === "FAILED") {
+        return true;
+      }
+      if (t.paymentStatus === "PENDING") {
+        const exp = parseExpiresAt(t.expiresAt);
+        return exp !== null && nowTick > 0 && exp <= nowTick;
+      }
+      return false;
+    });
+  }, [transactions, nowTick]);
+
+  const activeSelectedTransaction = useMemo(() => {
+    if (!selectedTransaction) return null;
+    return (
+      transactions.find((t) => t.id === selectedTransaction.id) ??
+      selectedTransaction
     );
-  }, [transactions]);
+  }, [selectedTransaction, transactions]);
 
   const filteredTransactions = useMemo(() => {
     let list = transactions;
@@ -360,6 +399,7 @@ export function TransactionsContent() {
                   refund={refundsByOrderId.get(tx.id) || null}
                   onViewDetails={handleOpenDetails}
                   onRequestRefund={handleOpenRefund}
+                  onExpired={handleTransactionExpired}
                   hasTickets={tx.paymentStatus === "PAID"}
                 />
               ))}
@@ -372,10 +412,11 @@ export function TransactionsContent() {
 
       {/* Transaction Detail Modal */}
       <TransactionDetailModal
-        transaction={selectedTransaction}
+        transaction={activeSelectedTransaction}
         open={detailModalOpen}
         onOpenChange={setDetailModalOpen}
-        hasTickets={selectedTransaction?.paymentStatus === "PAID"}
+        onExpired={handleTransactionExpired}
+        hasTickets={activeSelectedTransaction?.paymentStatus === "PAID"}
       />
 
       {/* Refund Request Modal */}

@@ -26,11 +26,17 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { CustomerTransaction } from "./transactions-types";
+import {
+  PaymentCountdown,
+  parseExpiresAt,
+  useNowTick,
+} from "./payment-countdown";
 
 interface TransactionDetailModalProps {
   transaction: CustomerTransaction | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onExpired?: () => void;
   hasTickets?: boolean;
 }
 
@@ -44,9 +50,11 @@ function formatIDR(amount: number | string): string {
   }).format(num);
 }
 
-function formatDateTime(dateString: string) {
+function formatDateTime(dateString?: string | null) {
+  if (!dateString) return "Tidak tersedia";
   try {
     const d = new Date(dateString);
+    if (Number.isNaN(d.getTime())) return "Tidak tersedia";
     const dateFormatted = new Intl.DateTimeFormat("id-ID", {
       day: "numeric",
       month: "short",
@@ -68,8 +76,18 @@ export function TransactionDetailModal({
   transaction,
   open,
   onOpenChange,
+  onExpired,
   hasTickets = false,
 }: TransactionDetailModalProps) {
+  const expiresAtMs = parseExpiresAt(transaction?.expiresAt);
+  const nowTick = useNowTick(
+    Boolean(
+      open &&
+        transaction?.paymentStatus === "PENDING" &&
+        expiresAtMs !== null
+    )
+  );
+
   if (!transaction) return null;
 
   const firstItem = transaction.orderItems[0];
@@ -78,11 +96,15 @@ export function TransactionDetailModal({
   const isExpired =
     transaction.paymentStatus === "EXPIRED" ||
     (transaction.paymentStatus === "PENDING" &&
-      new Date(transaction.expiresAt).getTime() <= Date.now());
+      expiresAtMs !== null &&
+      nowTick > 0 &&
+      expiresAtMs <= nowTick);
 
   const effectiveStatus = isExpired ? "EXPIRED" : transaction.paymentStatus;
   const canContinuePayment =
-    transaction.paymentStatus === "PENDING" && !isExpired && transaction.paymentUrl;
+    transaction.paymentStatus === "PENDING" &&
+    !isExpired &&
+    Boolean(transaction.paymentUrl);
 
   const totalTickets = transaction.orderItems.reduce(
     (acc, item) => acc + item.quantity,
@@ -222,6 +244,16 @@ export function TransactionDetailModal({
                   {formatDateTime(transaction.expiresAt)}
                 </span>
               </div>
+              {transaction.paymentStatus === "PENDING" && (
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-muted-foreground">Hitung Mundur</span>
+                  <PaymentCountdown
+                    expiresAt={transaction.expiresAt}
+                    paymentStatus={transaction.paymentStatus}
+                    onExpire={onExpired}
+                  />
+                </div>
+              )}
               <div className="border-t border-border/60 pt-2.5 flex justify-between items-center">
                 <span className="font-semibold text-foreground text-sm">
                   Total Pembayaran

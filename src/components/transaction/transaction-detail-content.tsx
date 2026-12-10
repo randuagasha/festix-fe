@@ -14,9 +14,12 @@ import {
   AlertCircle,
   ShieldCheck,
   Loader2,
+  IdCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { HomeNavbar } from "@/components/home/home-navbar";
 import { HomeFooter } from "@/components/home/home-footer";
 import { API_URL } from "../../../api";
@@ -72,6 +75,9 @@ export function TransactionDetailContent() {
   const submitRef = useRef(false);
 
   const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([]);
+  const [nik, setNik] = useState("");
+  const [nikTouched, setNikTouched] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!eventId) {
@@ -159,8 +165,43 @@ export function TransactionDetailContent() {
   const totalQuantity = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = selectedItems.reduce((sum, item) => sum + getLinePrice(item), 0);
 
+  const normalizedNik = nik.trim();
+  const isNikFormatValid = /^\d{16}$/.test(normalizedNik);
+  const nikValidationError =
+    nikTouched && !normalizedNik
+      ? "NIK wajib diisi sebelum melanjutkan pembayaran."
+      : nikTouched && !isNikFormatValid
+        ? "NIK harus terdiri dari tepat 16 digit angka sesuai KTP."
+        : null;
+  const exceedsPerOrderLimit = totalQuantity > 4;
+
   async function handleConfirmTransaction() {
     if (submitting || submitRef.current) return;
+
+    setNikTouched(true);
+    setCheckoutError(null);
+
+    if (!normalizedNik) {
+      toast.error("Silakan masukkan NIK Anda terlebih dahulu.", {
+        position: "top-center",
+      });
+      return;
+    }
+
+    if (!isNikFormatValid) {
+      toast.error("NIK harus terdiri dari tepat 16 digit angka.", {
+        position: "top-center",
+      });
+      return;
+    }
+
+    if (exceedsPerOrderLimit) {
+      const msg = `Melebihi batas pembelian: maksimal 4 tiket per NIK untuk setiap event (Anda memilih ${totalQuantity} tiket).`;
+      setCheckoutError(msg);
+      toast.error(msg, { position: "top-center" });
+      return;
+    }
+
     submitRef.current = true;
     setSubmitting(true);
 
@@ -190,26 +231,32 @@ export function TransactionDetailContent() {
             ticketTypeId: item.ticketTypeId,
             quantity: item.quantity,
           })),
+          nik: normalizedNik,
           idempotencyKey,
         }),
       });
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => null);
+        const rawMessage = Array.isArray(errorData?.message)
+          ? errorData.message[0]
+          : errorData?.message;
         const errorMessage =
-          errorData?.message ||
+          (typeof rawMessage === "string" && rawMessage) ||
           (res.status === 401
             ? "Sesi Anda telah berakhir. Silakan login kembali."
             : res.status === 409
-              ? "Kuota tiket tidak mencukupi atau event sudah tidak tersedia."
+              ? "Batas pembelian NIK tercapai, kuota tiket tidak mencukupi, atau event sudah tidak tersedia."
               : "Gagal membuat pesanan. Silakan coba lagi.");
 
         if (res.status === 401) {
           Cookies.remove("token");
           router.push("/auth/login");
+        } else {
+          setCheckoutError(errorMessage);
         }
 
-        toast.error(typeof errorMessage === "string" ? errorMessage : "Gagal membuat pesanan.", {
+        toast.error(errorMessage, {
           position: "top-center",
         });
         submitRef.current = false;
@@ -445,6 +492,76 @@ export function TransactionDetailContent() {
                 </div>
               </Card>
 
+              <Card className="rounded-3xl border border-border bg-card shadow-xs overflow-hidden">
+                <div className="border-b border-border bg-muted/40 p-5">
+                  <div className="flex items-center gap-2">
+                    <IdCard className="size-5 text-primary" />
+                    <h3 className="font-heading text-base font-bold text-foreground">
+                      Identitas Pembeli (NIK)
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="p-5 space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label
+                        htmlFor="buyer-nik"
+                        className="font-sans text-xs font-semibold text-foreground"
+                      >
+                        Nomor Induk Kependudukan (NIK) *
+                      </Label>
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {nik.length}/16 digit
+                      </span>
+                    </div>
+                    <p className="font-sans text-xs text-muted-foreground leading-relaxed">
+                      NIK wajib diisi untuk memberlakukan batas maksimal pembelian 4 tiket per NIK pada setiap event.
+                    </p>
+                    <Input
+                      id="buyer-nik"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={16}
+                      value={nik}
+                      aria-invalid={Boolean(nikValidationError || checkoutError)}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 16);
+                        setNik(digitsOnly);
+                        if (checkoutError) setCheckoutError(null);
+                      }}
+                      onBlur={() => setNikTouched(true)}
+                      placeholder="Masukkan 16 digit NIK sesuai KTP"
+                      className="h-11 rounded-xl font-mono text-sm tracking-wider"
+                    />
+                  </div>
+
+                  {nikValidationError && (
+                    <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs font-sans text-destructive">
+                      <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                      <span>{nikValidationError}</span>
+                    </div>
+                  )}
+
+                  {exceedsPerOrderLimit && (
+                    <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs font-sans text-destructive">
+                      <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                      <span>
+                        Jumlah tiket yang Anda pilih ({totalQuantity} tiket) melebihi batas maksimal 4 tiket per NIK per event. Silakan kembali dan sesuaikan jumlah tiket Anda.
+                      </span>
+                    </div>
+                  )}
+
+                  {checkoutError && !exceedsPerOrderLimit && (
+                    <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs font-sans text-destructive">
+                      <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                      <span>{checkoutError}</span>
+                    </div>
+                  )}
+                </div>
+              </Card>
+
               <div className="flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-primary/5 p-4">
                 <ShieldCheck className="size-4 shrink-0 text-primary mt-0.5" />
                 <div className="font-sans text-xs text-muted-foreground space-y-1">
@@ -501,7 +618,7 @@ export function TransactionDetailContent() {
 
                     <Button
                       onClick={handleConfirmTransaction}
-                      disabled={submitting || selectedItems.length === 0}
+                      disabled={submitting || selectedItems.length === 0 || exceedsPerOrderLimit}
                       className="w-full gap-2 rounded-2xl font-sans text-sm font-semibold h-12"
                     >
                       {submitting ? (
